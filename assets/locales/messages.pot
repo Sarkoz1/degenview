@@ -8416,6 +8416,10 @@ msgstr ""
 msgid "Line {line}: unknown portfolio."
 msgstr ""
 
+#: src/ui/alert/script_list.rs
+msgid "Line {line}: {message}"
+msgstr ""
+
 #: src/pine_studio/debug/mod.rs
 msgid "Line {line}: {reason}"
 msgstr ""
@@ -13538,6 +13542,10 @@ msgstr ""
 
 #: src/ui/alert/script_list.rs
 msgid "Script deleted"
+msgstr ""
+
+#: src/ui/alert/script_list.rs
+msgid "Script doesn't compile"
 msgstr ""
 
 #: src/pine_studio/sheets.rs
