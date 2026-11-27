@@ -36,7 +36,11 @@ The Bybit provider's page function (`bybit::Bybit::page`, linear category only) 
    candle): the empty time before a listing is known and never asked again.
 
 A store that fails (cannot open, a SQL error) is passed over: the exchange answers and nothing is
-kept. A failed request is the answer, and nothing is covered.
+kept. When the exchange cannot be reached (no network, a country Bybit refuses), the page is what
+the store holds before the cursor, holes and all, and nothing is covered, so the next request asks
+again; only with nothing kept is the failed request the answer. The same goes for search: when
+Bybit's contract list cannot be downloaded, `BybitFutures.search_tickers` answers from the markets
+the store keeps (`history::kept_symbols`). Imported candles can be charted with no network at all.
 
 The paging, folding, in-memory cache (`cache::policy`) and live socket work as for spot: the store
 sits under them, at the base candle.

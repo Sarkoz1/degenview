@@ -260,6 +260,17 @@ impl Store {
         self.read_back(id, base, before, usize::MAX, from)
     }
 
+    /// The markets of `source` the store has a series of.
+    pub fn symbols(&self, source: DataSource) -> Result<Vec<String>, StoreError> {
+        let mut statement = self.connection.prepare_cached(
+            "SELECT DISTINCT symbol FROM series WHERE source = ?1 ORDER BY symbol",
+        )?;
+        let symbols = statement
+            .query_map([source.watchlist_slug()], |row| row.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+        Ok(symbols)
+    }
+
     /// Every series the store holds, with what it holds of each.
     pub fn list(&self) -> Result<Vec<SeriesInfo>, StoreError> {
         let mut statement = self.connection.prepare(

@@ -192,7 +192,17 @@ impl MarketSource for Bybit {
             return Ok(Vec::new());
         }
         let category = self.category;
-        let pairs = category.catalog().get(|| download_pairs(category))?;
+        let pairs = match category.catalog().get(|| download_pairs(category)) {
+            Ok(pairs) => pairs,
+            // Bybit cannot be reached: the contracts kept on disk can still be charted.
+            Err(error) => {
+                let kept = kept_pairs(category);
+                if kept.is_empty() {
+                    return Err(error);
+                }
+                std::sync::Arc::new(kept)
+            }
+        };
         let results = matching_pairs(category.source(), &pairs, &needle);
         Ok(rank_results(results, query).into_iter().take(20).collect())
     }
@@ -298,6 +308,23 @@ fn parse_row(row: &Value, base: Timeframe) -> Result<Kline, ProviderError> {
         close: number(4)?,
         volume: number(5)?,
     })
+}
+
+/// The markets the history store keeps candles of, as catalog rows: a contract's base and quote
+/// are read from its id.
+fn kept_pairs(category: Category) -> Vec<Pair> {
+    let source = category.source();
+    if !history::keeps(source) {
+        return Vec::new();
+    }
+    history::kept_symbols(source)
+        .into_iter()
+        .map(|id| Pair {
+            base: source.base_asset(&id),
+            quote: source.quote_asset(&id).unwrap_or_default(),
+            id,
+        })
+        .collect()
 }
 
 /// The listed markets whose name contains `needle` (letters and digits, upper case).

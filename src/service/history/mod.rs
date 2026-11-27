@@ -137,10 +137,25 @@ pub fn page_in(
             None => need,
         }
         .min(MOST_ROWS_A_STEP);
-        let rows: Vec<Kline> = fetch(cursor, ask)?
-            .into_iter()
-            .filter(|candle| candle.open_time < cursor)
-            .collect();
+        let rows: Vec<Kline> = match fetch(cursor, ask) {
+            Ok(rows) => rows
+                .into_iter()
+                .filter(|candle| candle.open_time < cursor)
+                .collect(),
+            // The exchange cannot be reached (no network, a country it refuses): what the store
+            // holds before the cursor is still the market's history, holes and all. Nothing is
+            // covered, so the next request asks again.
+            Err(error) => {
+                let held = lock(store)
+                    .read_back(id, base, cursor, need, HISTORY_START)
+                    .unwrap_or_default();
+                if held.is_empty() && pages.iter().all(Vec::is_empty) {
+                    return Err(error);
+                }
+                pages.push(held);
+                break;
+            }
+        };
         let short = rows.len() < ask;
         let from = match (short, rows.first()) {
             // Fewer than asked: the exchange has nothing older than what it sent, back to where
@@ -259,6 +274,14 @@ pub fn download_in(
         cursor = oldest;
     }
     Ok(done)
+}
+
+/// The markets of `source` the app's store keeps candles of, for a search the exchange cannot
+/// answer.
+pub fn kept_symbols(source: DataSource) -> Vec<String> {
+    global()
+        .and_then(|store| lock(store).symbols(source).ok())
+        .unwrap_or_default()
 }
 
 /// Every series in the app's store.
@@ -467,7 +490,7 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_request_is_the_answer_and_nothing_is_covered() {
+    fn a_failed_request_with_nothing_kept_is_the_answer_and_nothing_is_covered() {
         let store = store();
         let failed = page_in(
             &store,
@@ -480,5 +503,35 @@ mod tests {
         assert_eq!(failed, Err(ProviderError::other("down")));
         let id = lock(&store).series_id(&series(), false).unwrap().unwrap();
         assert!(lock(&store).spans(id).unwrap().is_empty());
+    }
+
+    #[test]
+    fn without_the_exchange_the_kept_candles_are_the_answer() {
+        let store = store();
+        // An import that ends at minute 2,000; the chart opens at minute 5,000 with no network.
+        let exchange = Exchange::new(0, 2_000);
+        page_in(
+            &store,
+            &series(),
+            2_001 * MINUTE,
+            1_000,
+            2_001 * MINUTE,
+            exchange.fetch(),
+        )
+        .unwrap();
+        let now = 5_000 * MINUTE;
+        let offline = |_: i64, _: usize| Err(ProviderError::other("no network"));
+        let candles = page_in(&store, &series(), now + 1, 500, now, offline).unwrap();
+        assert_eq!(candles.len(), 500);
+        assert_eq!(candles.last().unwrap().open_time, 2_000 * MINUTE);
+        let id = lock(&store).series_id(&series(), false).unwrap().unwrap();
+        assert_eq!(
+            lock(&store).spans(id).unwrap(),
+            [Span::new(1_001 * MINUTE, 2_000 * MINUTE)],
+            "nothing past the kept candles was taken as known"
+        );
+        // Older pages read the kept candles too.
+        let older = page_in(&store, &series(), 1_501 * MINUTE, 1_000, now, offline).unwrap();
+        assert_eq!(older.len(), 500);
     }
 }
