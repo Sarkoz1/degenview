@@ -47,6 +47,50 @@ fn run(body: &str, count: usize) -> Session {
     session
 }
 
+/// An input read inside an expression (`pct = input.float(50) / 100`) is an input like a bare one:
+/// it is in the schema the Inputs tab draws, and it reads its default or the user's value, not `na`.
+#[test]
+fn an_input_inside_an_expression_is_listed_and_reads_its_value() {
+    use crate::pine::compiler::program::InputValue;
+    let source = "//@version=6\nindicator(\"T\")
+float pct = input.float(50, \"Percent\", 0, 100) / 100
+float size = math.abs(input.float(-2, \"Size\")) * 3
+int both = input.int(1, \"A\") + input.int(2, \"B\")
+";
+    let program = compiler::compile(source, Limits::default(), &NoLibraries);
+    let ids: Vec<&str> = program
+        .input_schema
+        .inputs
+        .iter()
+        .map(|input| input.id.as_str())
+        .collect();
+    assert_eq!(ids, ["pct", "size", "both", "both#2"]);
+    let run_with = |inputs: HashMap<String, InputValue>| {
+        let program = compiler::compile(source, Limits::default(), &NoLibraries);
+        let mut session = Session::new(
+            program,
+            inputs,
+            Limits::default(),
+            None,
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        session.evaluate(&bars(3)).expect("runs");
+        session
+    };
+    let defaults = run_with(HashMap::new());
+    assert_eq!(value(&defaults, "pct"), RuntimeValue::Float(0.5));
+    assert_eq!(value(&defaults, "size"), RuntimeValue::Float(6.0));
+    assert_eq!(value(&defaults, "both"), RuntimeValue::Int(3));
+    let changed = run_with(HashMap::from([
+        ("pct".to_owned(), InputValue::Float(20.0)),
+        ("both#2".to_owned(), InputValue::Int(10)),
+    ]));
+    assert_eq!(value(&changed, "pct"), RuntimeValue::Float(0.2));
+    assert_eq!(value(&changed, "both"), RuntimeValue::Int(11));
+}
+
 fn value(session: &Session, name: &str) -> RuntimeValue {
     session
         .working

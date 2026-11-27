@@ -14,6 +14,7 @@ use super::builtins::alert::frequency::AlertFrequency;
 use super::check::structure_validator;
 use super::inputs::activity;
 use super::inputs::arguments::InputArguments;
+use super::inputs::declared::declared_inputs;
 use super::outputs::{LineExtend, LineStyle, MarkerLocation, MarkerShape, Size, TablePosition};
 use super::runtime::operators;
 use super::runtime::session::Session;
@@ -623,79 +624,65 @@ fn collect_inputs(
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let enums = enum_declarations(statements);
-    for statement in statements {
-        if let Statement::Declaration { name, value, .. } = statement
-            && let Expression::Call {
-                name: fn_name,
-                arguments,
-                range,
-                ..
-            } = value
-            && (fn_name.starts_with("input.") || fn_name == "input")
-        {
-            if fn_name == "input.enum" {
-                if let Some(mut input) = enum_input(name, arguments, &enums, environment) {
-                    input.active =
-                        input_active(fn_name, arguments, environment, schema, diagnostics);
-                    schema.inputs.push(input);
-                } else {
-                    diagnostics.push(Diagnostic::error(
-                        "PINE3010",
-                        DiagnosticCategory::Semantic,
-                        "input.enum requires a member of a declared enum as its default value.",
-                        *range,
-                    ));
-                }
-                continue;
+    for declared in declared_inputs(statements) {
+        let (id, fn_name, arguments, range) = (
+            &declared.id,
+            declared.function,
+            declared.arguments,
+            declared.range,
+        );
+        if fn_name == "input.enum" {
+            if let Some(mut input) = enum_input(id, arguments, &enums, environment) {
+                input.active = input_active(fn_name, arguments, environment, schema, diagnostics);
+                schema.inputs.push(input);
+            } else {
+                diagnostics.push(Diagnostic::error(
+                    "PINE3010",
+                    DiagnosticCategory::Semantic,
+                    "input.enum requires a member of a declared enum as its default value.",
+                    range,
+                ));
             }
-            let inputs = InputArguments::new(fn_name, arguments);
-            let constant = |expression: &Expression| constant_value(expression, environment);
-            let Some(default) = inputs.find("defval") else {
-                diagnostics.push(Diagnostic::error(
-                    "PINE3010",
-                    DiagnosticCategory::Semantic,
-                    format!("{fn_name} requires a constant default value."),
-                    *range,
-                ));
-                continue;
-            };
-            let Some(default_value) = input_value(&default.value, fn_name, environment) else {
-                diagnostics.push(Diagnostic::error(
-                    "PINE3010",
-                    DiagnosticCategory::Semantic,
-                    format!("{fn_name} requires a constant default value."),
-                    *range,
-                ));
-                continue;
-            };
-            let active = input_active(fn_name, arguments, environment, schema, diagnostics);
-            schema.inputs.push(InputDefinition {
-                id: name.clone(),
-                kind: builtins::input_kind(fn_name, &default_value),
-                control: builtins::input_control(fn_name),
-                default_value,
-                title: input_title(&inputs, &constant),
-                tooltip: inputs.string("tooltip", &constant),
-                group: inputs.string("group", &constant),
-                inline: inputs.string("inline", &constant),
-                confirm: inputs.flag("confirm"),
-                min_value: inputs.number("minval", &constant),
-                max_value: inputs.number("maxval", &constant),
-                step: inputs.number("step", &constant),
-                options: input_options(&inputs, fn_name, environment),
-                option_titles: None,
-                active,
-            });
+            continue;
         }
-        if let Statement::Conditional {
-            when_true,
-            when_false,
-            ..
-        } = statement
-        {
-            collect_inputs(when_true, environment, schema, diagnostics);
-            collect_inputs(when_false, environment, schema, diagnostics);
-        }
+        let inputs = InputArguments::new(fn_name, arguments);
+        let constant = |expression: &Expression| constant_value(expression, environment);
+        let Some(default) = inputs.find("defval") else {
+            diagnostics.push(Diagnostic::error(
+                "PINE3010",
+                DiagnosticCategory::Semantic,
+                format!("{fn_name} requires a constant default value."),
+                range,
+            ));
+            continue;
+        };
+        let Some(default_value) = input_value(&default.value, fn_name, environment) else {
+            diagnostics.push(Diagnostic::error(
+                "PINE3010",
+                DiagnosticCategory::Semantic,
+                format!("{fn_name} requires a constant default value."),
+                range,
+            ));
+            continue;
+        };
+        let active = input_active(fn_name, arguments, environment, schema, diagnostics);
+        schema.inputs.push(InputDefinition {
+            id: id.clone(),
+            kind: builtins::input_kind(fn_name, &default_value),
+            control: builtins::input_control(fn_name),
+            default_value,
+            title: input_title(&inputs, &constant),
+            tooltip: inputs.string("tooltip", &constant),
+            group: inputs.string("group", &constant),
+            inline: inputs.string("inline", &constant),
+            confirm: inputs.flag("confirm"),
+            min_value: inputs.number("minval", &constant),
+            max_value: inputs.number("maxval", &constant),
+            step: inputs.number("step", &constant),
+            options: input_options(&inputs, fn_name, environment),
+            option_titles: None,
+            active,
+        });
     }
 }
 
@@ -838,6 +825,10 @@ fn input_value(
         return Some(InputValue::Source(name.clone()));
     }
     match constant_value(expression, environment)? {
+        // `input.float(5)` is a float input whose default is written as an integer.
+        RuntimeValue::Int(value) if matches!(function, "input.float" | "input.price") => {
+            Some(InputValue::Float(value as f64))
+        }
         RuntimeValue::Int(value) => Some(InputValue::Int(value)),
         RuntimeValue::Float(value) => Some(InputValue::Float(value)),
         RuntimeValue::Bool(value) => Some(InputValue::Bool(value)),

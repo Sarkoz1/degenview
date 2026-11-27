@@ -14,7 +14,7 @@ use crate::pine::runtime::state::RuntimeState;
 use crate::pine::runtime::support::{LibraryLinkage, SecurityDataProvider};
 use crate::pine::runtime::types::RuntimeFunction;
 use crate::pine::strategy::broker::Broker;
-use crate::pine::syntax::ast::{Expression, Statement};
+use crate::pine::syntax::ast::Statement;
 use crate::pine::syntax::scopes::ShadowNames;
 
 impl Session {
@@ -86,15 +86,12 @@ impl Session {
                         methods.entry(name.clone()).or_default().push(function);
                     }
                 }
-                Statement::Declaration {
-                    name,
-                    value: Expression::Call { site, .. },
-                    ..
-                } => {
-                    input_variables.insert(*site, name.clone());
-                }
                 _ => {}
             }
+        }
+        // The same calls the compiler made the input schema from, by the same ids.
+        for input in crate::pine::inputs::declared::declared_inputs(&program.statements) {
+            input_variables.insert(input.site, input.id);
         }
         let shadowing_builtins = declared_builtin_names(&program.statements);
         // Over the script's types and the imported ones, which are keyed `"<library>::<Name>"` here
