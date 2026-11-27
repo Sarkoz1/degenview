@@ -63,6 +63,11 @@ icu_time = "2.4.0"
 icu_list = "2.4.0"
 hmac = "0.12.1"
 rusqlite = { version = "0.43", features = ["bundled"] }
+# Reads freqtrade's `.feather` candle files (Arrow IPC, LZ4-compressed) for the history import
+# (`service::history::import`). Only the IPC reader: no compute kernels, no other formats.
+arrow-ipc = { version = "60.1", default-features = false, features = ["lz4"] }
+arrow-array = { version = "60.1", default-features = false }
+arrow-schema = { version = "60.1", default-features = false }
 tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 # 3.5.1 percent-encodes proxy credentials; `Spec::build` relies on it (3.4.x mangles `@`, `:`, `/`).
 ureq = { version = "3.5.1", features = ["socks-proxy"] }

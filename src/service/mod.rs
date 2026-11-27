@@ -3,6 +3,7 @@ pub mod annotation;
 pub mod cache;
 pub mod depth;
 pub mod editor_theme;
+pub mod history;
 pub mod image;
 pub mod keychain;
 pub mod liquidation;
@@ -212,6 +213,7 @@ pub fn for_source(source: DataSource) -> &'static dyn MarketSource {
         DataSource::Okx => &market::okx::OKX,
         DataSource::Kraken => &market::kraken::KRAKEN,
         DataSource::Bybit => &market::bybit::BYBIT,
+        DataSource::BybitFutures => &market::bybit::BYBIT_FUTURES,
         DataSource::Gate => &market::gateio::GATE,
         DataSource::Mexc => &market::mexc::MEXC,
         DataSource::CoinGecko => &market::coingecko::COINGECKO,

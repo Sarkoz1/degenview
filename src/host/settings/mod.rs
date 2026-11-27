@@ -18,6 +18,7 @@ use crate::service::work_queue::{self, Pending};
 use crate::store::Store;
 use crate::store::frame_cache::ChangeCached;
 use crate::ui::settings::card::StatusMessage;
+use crate::ui::settings::history::HistoryAction;
 use crate::ui::settings::network::NetworkAction;
 use crate::ui::settings::snapshots::SnapshotsAction;
 use crate::ui::settings::storage::StorageAction;
@@ -241,6 +242,7 @@ impl SettingsHost {
                     self.apply_webhook(action, store, &endpoints, now_ms, &mut out);
                 }
                 SettingsAction::Storage(action) => self.apply_storage(action, ctx),
+                SettingsAction::History(action) => self.apply_history(action, ctx),
                 SettingsAction::Snapshots(action) => self.apply_snapshots(action, store),
                 SettingsAction::Network(action) => self.apply_network(action, store, ctx),
                 SettingsAction::Ai(crate::ui::settings::ai::AiAction::SavePrefs(prefs)) => {
@@ -456,6 +458,28 @@ impl SettingsHost {
                 let _ = sender.send(StorageEvent::Stats(control::stats()));
                 repaint.request_repaint();
             }),
+        }
+    }
+
+    /// The History page's work runs on the page's own `Jobs`, each job on a thread of its own.
+    fn apply_history(&mut self, action: HistoryAction, ctx: &egui::Context) {
+        let jobs = &self.state.history.jobs;
+        let repaint = {
+            let ctx = ctx.clone();
+            move || ctx.request_repaint()
+        };
+        match action {
+            HistoryAction::Refresh => jobs.refresh(repaint),
+            HistoryAction::ChooseFolder => {
+                jobs.choose_and_scan(tr!("Choose a freqtrade data folder").to_owned(), repaint);
+            }
+            HistoryAction::Import(symbols) => jobs.import(symbols, repaint),
+            HistoryAction::ClearScan => jobs.clear_scan(),
+            HistoryAction::Download { series, from_ms } => jobs.download(series, from_ms, repaint),
+            HistoryAction::Stop => jobs.stop(),
+            HistoryAction::Delete(symbol) => {
+                jobs.delete_market(crate::model::DataSource::BybitFutures, symbol, repaint);
+            }
         }
     }
 

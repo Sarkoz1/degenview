@@ -87,10 +87,13 @@ impl LiveFeed {
                 vec![kraken::session(&symbols, base)?],
                 text_parser(move |text| kraken::parse_kline(text, base)),
             ),
-            DataSource::Bybit => (
-                vec![bybit::session(&symbols, base)?],
-                text_parser(bybit::parse_kline),
-            ),
+            DataSource::Bybit | DataSource::BybitFutures => {
+                let category = crate::service::market::bybit::Category::of(source)?;
+                (
+                    vec![bybit::session(category, &symbols, base)?],
+                    text_parser(bybit::parse_kline),
+                )
+            }
             DataSource::Gate => (
                 vec![gateio::session(&symbols, base)?],
                 text_parser(move |text| gateio::parse_kline(text, base)),

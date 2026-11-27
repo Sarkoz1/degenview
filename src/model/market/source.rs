@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 /// A market data provider. The symbol alone never identifies a market: `BTCUSDT`
-/// on Binance and Bybit (the same name on both: they are still two markets), `BTC-USD` on Coinbase, `BTC-USDT` on OKX and `BTC/USD` on Kraken `BTC_USDT` on Gate.io and `BTCUSDT` on MEXC are different
+/// on Binance and Bybit (the same name on both: they are still two markets, and Bybit's perpetual
+/// `BTCUSDT` is a third), `BTC-USD` on Coinbase, `BTC-USDT` on OKX and `BTC/USD` on Kraken `BTC_USDT` on Gate.io and `BTCUSDT` on MEXC are different
 /// instruments.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -11,6 +12,10 @@ pub enum DataSource {
     Okx,
     Kraken,
     Bybit,
+    /// Bybit's linear contracts (USDT and USDC perpetuals and dated futures): the same public v5
+    /// API as its spot markets, `category=linear`, and the same names (`BTCUSDT`), but other
+    /// markets with other prices.
+    BybitFutures,
     Gate,
     Mexc,
     CoinGecko,
@@ -30,6 +35,7 @@ impl DataSource {
             Self::Okx => "OKX",
             Self::Kraken => "Kraken",
             Self::Bybit => "Bybit",
+            Self::BybitFutures => "Bybit Futures",
             Self::Gate => "Gate.io",
             Self::Mexc => "MEXC",
             Self::CoinGecko => "CoinGecko",
@@ -50,6 +56,7 @@ impl DataSource {
             Self::Okx => "OKX",
             Self::Kraken => "KRAKEN",
             Self::Bybit => "BYBIT",
+            Self::BybitFutures => "BYBIT_FUTURES",
             Self::Gate => "GATEIO",
             Self::Mexc => "MEXC",
             Self::CoinGecko => "COINGECKO",
@@ -63,12 +70,13 @@ impl DataSource {
     }
 
     /// Every source, in the order the pickers list them.
-    pub const ALL: [DataSource; 14] = [
+    pub const ALL: [DataSource; 15] = [
         DataSource::Binance,
         DataSource::Coinbase,
         DataSource::Okx,
         DataSource::Kraken,
         DataSource::Bybit,
+        DataSource::BybitFutures,
         DataSource::Gate,
         DataSource::Mexc,
         DataSource::CoinGecko,
@@ -89,11 +97,12 @@ impl DataSource {
 
     /// The sources whose forming candle a chart takes from a socket instead of waiting for the
     /// next refresh.
-    pub const CANDLE_STREAMS: [DataSource; 6] = [
+    pub const CANDLE_STREAMS: [DataSource; 7] = [
         DataSource::Binance,
         DataSource::Okx,
         DataSource::Kraken,
         DataSource::Bybit,
+        DataSource::BybitFutures,
         DataSource::Gate,
         DataSource::Mexc,
     ];
@@ -127,6 +136,7 @@ impl DataSource {
                 | Self::Okx
                 | Self::Kraken
                 | Self::Bybit
+                | Self::BybitFutures
                 | Self::Gate
                 | Self::Mexc
                 | Self::DexScreener
@@ -157,6 +167,7 @@ impl DataSource {
             | Self::Okx
             | Self::Kraken
             | Self::Bybit
+            | Self::BybitFutures
             | Self::Gate
             | Self::Mexc
             | Self::CoinGecko
@@ -179,6 +190,10 @@ impl DataSource {
                 .map(|(base, _)| base)
                 .filter(|base| base.len() > 1)
                 .unwrap_or(head),
+            // `BTCPERP` is Bitcoin settled in USDC; a dated contract's head is its pair.
+            Self::BybitFutures => split_bybit_contract(head)
+                .map(|(base, _)| base)
+                .unwrap_or(head),
             Self::Mexc => split_mexc_pair(head).map(|(base, _)| base).unwrap_or(head),
             _ => head,
         }
@@ -195,6 +210,10 @@ impl DataSource {
         match self {
             Self::Binance | Self::Bybit => {
                 split_binance_pair(&upper).map(|(_, quote)| quote.to_owned())
+            }
+            Self::BybitFutures => {
+                let head = upper.split('-').next().unwrap_or(&upper);
+                split_bybit_contract(head).map(|(_, quote)| quote.to_owned())
             }
             Self::Mexc => split_mexc_pair(&upper).map(|(_, quote)| quote.to_owned()),
             Self::Kraken => {
@@ -243,6 +262,16 @@ pub fn split_binance_pair(symbol: &str) -> Option<(&str, &'static str)> {
             .filter(|base| !base.is_empty())
             .map(|base| (base, *quote))
     })
+}
+
+/// Splits the pair of a Bybit linear contract (`BTCUSDT`, `1000PEPEUSDT`, and the USDC
+/// perpetuals named `BTCPERP`) into its base and what it settles in; `None` for a bare asset.
+/// A dated contract's expiry (`-26DEC25`) is cut off before.
+pub fn split_bybit_contract(symbol: &str) -> Option<(&str, &'static str)> {
+    if let Some(base) = symbol.strip_suffix("PERP").filter(|base| !base.is_empty()) {
+        return Some((base, "USDC"));
+    }
+    split_binance_pair(symbol).filter(|(base, _)| base.len() > 1)
 }
 
 /// Quote assets MEXC's spot catalog ends its ids in, the dollar stablecoins first.

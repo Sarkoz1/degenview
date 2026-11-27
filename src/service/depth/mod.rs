@@ -31,7 +31,7 @@ const SNAPSHOT_RETRY_AFTER: Duration = Duration::from_secs(2);
 
 /// An empty record of `market`, judging its exchange's book updates by that exchange's rules.
 pub fn new_record(market: &DepthMarket) -> DepthRecord {
-    DepthRecord::new(venue::for_exchange(market.venue.exchange).book_sync())
+    DepthRecord::new(venue::for_venue(market.venue).book_sync())
 }
 
 /// The running socket of one market; dropping it closes it.
@@ -48,7 +48,7 @@ impl DepthFeed {
         lease: Lease,
         repaint: Repaint,
     ) -> Self {
-        let venue = venue::for_exchange(market.venue.exchange);
+        let venue = venue::for_venue(market.venue);
         let stream = Stream::new(lease, repaint);
         stream.spawn(move |worker| {
             Follower {

@@ -11,19 +11,17 @@ pub struct DepthMarket {
     pub symbol: String,
 }
 
-/// The book of the market a chart shows, when its exchange is one that sends books. Charts are
-/// spot, so these are spot books.
+/// The book of the market a chart shows, when its exchange is one that sends books: a spot book
+/// for a spot chart, the perpetual's for a Bybit Futures one.
 pub fn market_of(source: DataSource, symbol: &str) -> Option<DepthMarket> {
-    let exchange = match source {
-        DataSource::Binance => Exchange::Binance,
-        DataSource::Bybit => Exchange::Bybit,
+    let (exchange, market) = match source {
+        DataSource::Binance => (Exchange::Binance, Market::Spot),
+        DataSource::Bybit => (Exchange::Bybit, Market::Spot),
+        DataSource::BybitFutures => (Exchange::Bybit, Market::Perpetual),
         _ => return None,
     };
     Some(DepthMarket {
-        venue: Venue {
-            exchange,
-            market: Market::Spot,
-        },
+        venue: Venue { exchange, market },
         symbol: InstrumentId::new(source, symbol).api_symbol(),
     })
 }

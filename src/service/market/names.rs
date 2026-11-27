@@ -33,6 +33,7 @@ impl Directory {
             | DataSource::Okx
             | DataSource::Kraken
             | DataSource::Bybit
+            | DataSource::BybitFutures
             | DataSource::Gate
             | DataSource::Mexc => AssetNames {
                 base: own.base.or_else(|| self.coin(&base)),

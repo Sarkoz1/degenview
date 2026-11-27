@@ -188,6 +188,7 @@ fn base_symbol(source: DataSource, symbol: &str) -> String {
         | DataSource::Okx
         | DataSource::Kraken
         | DataSource::Bybit
+        | DataSource::BybitFutures
         | DataSource::Gate
         | DataSource::Mexc => source.base_asset(symbol).to_lowercase(),
         _ => symbol.to_lowercase(),

@@ -230,6 +230,7 @@ mod tests {
                 "OKX",
                 "Kraken",
                 "Bybit",
+                "Bybit Futures",
                 "Gate.io",
                 "MEXC",
                 "DEXScreener",

@@ -1,10 +1,11 @@
-//! Bybit's `kline.<interval>.<SYMBOL>` topics on the public spot socket. Each topic is its own
+//! Bybit's `kline.<interval>.<SYMBOL>` topics on the public spot socket, and on the linear one for
+//! its contracts (the same topics and messages). Each topic is its own
 //! subscribe request: a request takes at most ten topics and one unknown symbol refuses the whole
 //! of it, so a market that was delisted would silence its neighbours. The socket is kept alive
 //! with `{"op":"ping"}`.
 
 use crate::model::{Kline, Timeframe};
-use crate::service::market::bybit::{KEEPALIVE, interval, symbol_id};
+use crate::service::market::bybit::{Category, KEEPALIVE, interval, symbol_id};
 use crate::service::net::ws::Session;
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -12,17 +13,17 @@ use std::time::Duration;
 const HOST: &str = "stream.bybit.com";
 
 /// `None` when Bybit has no interval of `base`.
-pub(super) fn session(symbols: &[String], base: Timeframe) -> Option<Session> {
+pub(super) fn session(category: Category, symbols: &[String], base: Timeframe) -> Option<Session> {
     let interval = interval(base)?;
     let subscribe = symbols
         .iter()
         .map(|symbol| {
-            let topic = format!("kline.{interval}.{}", symbol_id(symbol));
+            let topic = format!("kline.{interval}.{}", symbol_id(category, symbol));
             json!({"op": "subscribe", "args": [topic]}).to_string()
         })
         .collect();
     Some(Session {
-        url: format!("wss://{HOST}/v5/public/spot"),
+        url: format!("wss://{HOST}/v5/public/{}", category.api()),
         host: HOST.to_owned(),
         port: 443,
         subscribe,
@@ -67,7 +68,12 @@ mod tests {
 
     #[test]
     fn every_market_is_its_own_subscribe_request_for_the_interval_of_the_base_candle() {
-        let days = session(&["btc/usdt".into(), "ETHUSDT".into()], Timeframe::DAY_1).unwrap();
+        let days = session(
+            Category::Spot,
+            &["btc/usdt".into(), "ETHUSDT".into()],
+            Timeframe::DAY_1,
+        )
+        .unwrap();
         assert_eq!(days.url, "wss://stream.bybit.com/v5/public/spot");
         let messages: Vec<Value> = days
             .subscribe
@@ -81,15 +87,26 @@ mod tests {
                 json!({"op": "subscribe", "args": ["kline.D.ETHUSDT"]}),
             ]
         );
-        let hours = session(&["BTCUSDT".into()], Timeframe::HOUR_4).unwrap();
+        let hours = session(Category::Spot, &["BTCUSDT".into()], Timeframe::HOUR_4).unwrap();
         assert!(hours.subscribe[0].contains("kline.240.BTCUSDT"));
+        let contracts =
+            session(Category::Linear, &["BTCUSDT.P".into()], Timeframe::MINUTE_1).unwrap();
+        assert_eq!(contracts.url, "wss://stream.bybit.com/v5/public/linear");
+        assert!(contracts.subscribe[0].contains("kline.1.BTCUSDT"));
     }
 
     #[test]
     fn a_length_bybit_has_no_interval_for_has_no_session() {
         let eight_hours = Timeframe::parse("8h").unwrap();
-        assert!(session(&["BTCUSDT".into()], eight_hours).is_none());
-        assert!(session(&["BTCUSDT".into()], Timeframe::parse("3M").unwrap()).is_none());
+        assert!(session(Category::Spot, &["BTCUSDT".into()], eight_hours).is_none());
+        assert!(
+            session(
+                Category::Linear,
+                &["BTCUSDT".into()],
+                Timeframe::parse("3M").unwrap()
+            )
+            .is_none()
+        );
     }
 
     #[test]

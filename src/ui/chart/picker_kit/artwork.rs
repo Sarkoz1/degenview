@@ -29,6 +29,7 @@ fn supports_ticker_icon_lookup(source: DataSource) -> bool {
             | DataSource::Okx
             | DataSource::Kraken
             | DataSource::Bybit
+            | DataSource::BybitFutures
             | DataSource::Gate
             | DataSource::Mexc
             | DataSource::CoinGecko
@@ -78,6 +79,7 @@ pub(crate) fn result_icon(ui: &Ui, rect: Rect, result: &SearchResult) {
         | DataSource::Okx
         | DataSource::Kraken
         | DataSource::Bybit
+        | DataSource::BybitFutures
         | DataSource::Gate
         | DataSource::Mexc
         | DataSource::CoinGecko => {

@@ -20497,3 +20497,178 @@ msgstr "范围"
 msgctxt "window button"
 msgid "Minimize"
 msgstr "最小化"
+
+#: src/ui/settings/history.rs
+msgid "A UTC date, YYYY-MM-DD."
+msgstr "UTC 日期，格式为 YYYY-MM-DD。"
+
+#: src/ui/settings/history.rs
+msgid "A freqtrade data folder"
+msgstr "freqtrade 数据文件夹"
+
+#: src/ui/settings/history.rs
+msgid "Bybit Futures candles kept on this computer: charts open from them and download only what is missing."
+msgstr "保存在这台电脑上的 Bybit 合约蜡烛图：图表直接从中打开，只下载缺少的部分。"
+
+#: src/ui/settings/history.rs
+msgid "Bybit has no candles of that length."
+msgstr "Bybit 没有这个周期的蜡烛图。"
+
+#: src/ui/settings/history.rs
+msgid "Bybit refuses some countries. If its candles do not load, set a proxy in Settings ▸ Network."
+msgstr "Bybit 拒绝部分国家的访问。如果蜡烛图无法加载，请在 设置 ▸ 网络 中设置代理。"
+
+#: src/ui/settings/history.rs
+msgid "Candle files of Bybit perpetuals as freqtrade keeps them (user_data/data/bybit/futures: .feather, .json, .jsongz) and CSV files named SYMBOL-1m.csv. One-minute files also make the longer lengths."
+msgstr "freqtrade 保存的 Bybit 永续合约蜡烛图文件（user_data/data/bybit/futures：.feather、.json、.jsongz），以及名为 SYMBOL-1m.csv 的 CSV 文件。一分钟文件也会生成更长的周期。"
+
+#: src/ui/settings/history.rs
+msgid "Candle length"
+msgstr "蜡烛周期"
+
+#: src/ui/settings/history.rs
+msgid "Choose Another Folder…"
+msgstr "选择其他文件夹…"
+
+#: src/ui/settings/history.rs
+msgid "Choose Folder…"
+msgstr "选择文件夹…"
+
+#: src/ui/settings/history.rs
+msgid "Choose a freqtrade data folder"
+msgstr "选择 freqtrade 数据文件夹"
+
+#: src/ui/settings/history.rs
+msgid "Contract"
+msgstr "合约"
+
+#: src/ui/settings/history.rs
+msgid "Delete the candles of {market}?"
+msgstr "删除 {market} 的蜡烛图？"
+
+#: src/ui/settings/history.rs
+msgid "Download"
+msgstr "下载"
+
+#: src/ui/settings/history.rs
+msgid "Download from Bybit"
+msgstr "从 Bybit 下载"
+
+#: src/ui/settings/history.rs
+msgid "Empty imports every market of the folder."
+msgstr "留空则导入文件夹中的所有市场。"
+
+#: src/ui/settings/history.rs
+msgid "Every candle from a date to now. What is already kept is not downloaded again."
+msgstr "从某个日期到现在的所有蜡烛图。已保存的部分不会重复下载。"
+
+#: src/ui/settings/history.rs
+msgid "Every length kept of this market is deleted. Charts download what they show again."
+msgstr "将删除此市场保存的所有周期。图表会重新下载所显示的内容。"
+
+#: src/ui/settings/history.rs
+msgid "Filter"
+msgstr "筛选"
+
+#: src/ui/settings/history.rs
+msgid "Futures"
+msgstr "合约"
+
+#: src/ui/settings/history.rs
+msgid "Import freqtrade data"
+msgstr "导入 freqtrade 数据"
+
+#: src/ui/settings/history.rs
+msgid "Import {count} File"
+msgid_plural "Import {count} Files"
+msgstr[0] "导入 {count} 个文件"
+
+#: src/ui/settings/history.rs
+msgid "Imported {candles} candles from {files} files."
+msgstr "已从 {files} 个文件导入 {candles} 根蜡烛。"
+
+#: src/ui/settings/history.rs
+msgid "Imported {candles} candles from {files} files; {count} file could not be read."
+msgid_plural "Imported {candles} candles from {files} files; {count} files could not be read."
+msgstr[0] "已从 {files} 个文件导入 {candles} 根蜡烛；{count} 个文件无法读取。"
+
+#: src/ui/settings/history.rs
+msgid "Imported {done} of {total} files"
+msgstr "已导入 {done}/{total} 个文件"
+
+#: src/ui/settings/history.rs
+msgid "Kept on this computer"
+msgstr "保存在这台电脑上"
+
+#: src/ui/settings/history.rs
+msgid "Looking through the folder…"
+msgstr "正在查看文件夹…"
+
+#: src/ui/settings/history.rs
+msgid "Markets"
+msgstr "市场"
+
+#: src/ui/settings/history.rs
+msgid "Name a contract, such as BTCUSDT."
+msgstr "请填写合约，例如 BTCUSDT。"
+
+#: src/ui/settings/history.rs
+msgid "No market matches."
+msgstr "没有匹配的市场。"
+
+#: src/ui/settings/history.rs
+msgid "One Bybit serves: 1m 3m 5m 15m 30m 1h 2h 4h 6h 12h 1D 1W 1M."
+msgstr "Bybit 提供的周期之一：1m 3m 5m 15m 30m 1h 2h 4h 6h 12h 1D 1W 1M。"
+
+#: src/ui/settings/history.rs
+msgid "Stopped after {files} files: {candles} candles imported."
+msgstr "已在 {files} 个文件后停止：导入了 {candles} 根蜡烛。"
+
+#: src/ui/settings/history.rs
+msgid "Stopped: {market} is kept back to {date}."
+msgstr "已停止：{market} 已保存至 {date} 起。"
+
+#: src/ui/settings/history.rs
+msgid "The date is not a YYYY-MM-DD date."
+msgstr "日期格式不是 YYYY-MM-DD。"
+
+#: src/ui/settings/history.rs
+msgid "The date is not in the past."
+msgstr "日期不在过去。"
+
+#: src/ui/settings/history.rs
+msgid "{count} candles, back to {date}"
+msgstr "{count} 根蜡烛，回溯至 {date}"
+
+#: src/ui/settings/history.rs
+msgid "{count} more market: filter to find it."
+msgid_plural "{count} more markets: filter to find them."
+msgstr[0] "还有 {count} 个市场：请筛选查找。"
+
+#: src/ui/settings/history.rs
+msgid "{count} other file is left out: mark prices, funding rates, open interest and spot pairs are not prices of a contract."
+msgid_plural "{count} other files are left out: mark prices, funding rates, open interest and spot pairs are not prices of a contract."
+msgstr[0] "另有 {count} 个文件被略过：标记价格、资金费率、持仓量和现货交易对不是合约的价格。"
+
+#: src/ui/settings/history.rs
+msgid "{files} files of {count} market · {size}"
+msgid_plural "{files} files of {count} markets · {size}"
+msgstr[0] "{files} 个文件，{count} 个市场 · {size}"
+
+#: src/ui/settings/history.rs
+msgid "{lengths} · since {date} · {size}"
+msgstr "{lengths} · 自 {date} · {size}"
+
+#: src/ui/settings/history.rs
+msgid "{market} is kept back to {date}: {count} candles."
+msgstr "{market} 已保存至 {date} 起：{count} 根蜡烛。"
+
+#: src/ui/settings/history.rs
+msgctxt "history job"
+msgid "Stop"
+msgstr "停止"
+
+#: src/ui/settings/history.rs
+msgctxt "disk space"
+msgid "Size"
+msgstr "大小"

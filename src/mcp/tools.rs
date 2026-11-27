@@ -135,6 +135,8 @@ pub enum McpSource {
     Okx,
     Kraken,
     Bybit,
+    #[serde(rename = "bybit_futures")]
+    BybitFutures,
     Gateio,
     Mexc,
     Coingecko,
@@ -151,6 +153,7 @@ impl McpSource {
             Self::Okx => DataSource::Okx,
             Self::Kraken => DataSource::Kraken,
             Self::Bybit => DataSource::Bybit,
+            Self::BybitFutures => DataSource::BybitFutures,
             Self::Gateio => DataSource::Gate,
             Self::Mexc => DataSource::Mexc,
             Self::Coingecko => DataSource::CoinGecko,

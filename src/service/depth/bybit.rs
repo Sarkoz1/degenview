@@ -1,4 +1,4 @@
-//! Bybit spot: one socket with the 200-level order book topic (a snapshot when it opens, and
+//! Bybit spot and linear perpetuals (the same topics on another socket): one socket with the 200-level order book topic (a snapshot when it opens, and
 //! again whenever Bybit restarts the book, then deltas) and the public trades, and the tick size
 //! from the instrument list. The socket sends its own snapshots, so none is fetched.
 
@@ -9,7 +9,7 @@ use crate::model::depth::{
     BookEvent, BookSync, Delta, Event, Levels, Price, Snapshot, SnapshotAndDeltas, Trade,
 };
 use crate::model::taker_flow::Taker;
-use crate::service::market::bybit::KEEPALIVE;
+use crate::service::market::bybit::{Category, KEEPALIVE};
 use crate::service::net::http::{self, Retry};
 use crate::service::net::ws::Session;
 use serde_json::{Value, json};
@@ -19,7 +19,9 @@ const HOST: &str = "stream.bybit.com";
 const REST: &str = "https://api.bybit.com/v5/market";
 const BOOK_LEVELS: u32 = 200;
 
-pub(super) struct Bybit;
+pub(super) struct Bybit {
+    pub category: Category,
+}
 
 impl DepthVenue for Bybit {
     fn session(&self, symbol: &str) -> Session {
@@ -28,7 +30,7 @@ impl DepthVenue for Bybit {
             format!("publicTrade.{symbol}"),
         ];
         Session {
-            url: format!("wss://{HOST}/v5/public/spot"),
+            url: format!("wss://{HOST}/v5/public/{}", self.category.api()),
             host: HOST.to_owned(),
             port: 443,
             subscribe: vec![json!({"op": "subscribe", "args": topics}).to_string()],
@@ -39,7 +41,10 @@ impl DepthVenue for Bybit {
     }
 
     fn tick_size(&self, symbol: &str) -> Result<Price, DepthError> {
-        let url = format!("{REST}/instruments-info?category=spot&symbol={symbol}");
+        let url = format!(
+            "{REST}/instruments-info?category={}&symbol={symbol}",
+            self.category.api()
+        );
         let body = http::get_text(&url, &[], Retry::Transient)?;
         parse_tick_size(&body, symbol)
     }
@@ -146,6 +151,10 @@ fn parse_trade(row: &Value) -> Option<Trade> {
 mod tests {
     use super::*;
 
+    const SPOT: Bybit = Bybit {
+        category: Category::Spot,
+    };
+
     const SNAPSHOT: &str = r#"{"topic":"orderbook.200.BTCUSDT","type":"snapshot","ts":1795199748000,"data":{"s":"BTCUSDT","b":[["59090.0","0.5"],["59089.9","1.2"]],"a":[["59090.1","0.3"]],"u":18521288,"seq":7961638724},"cts":1795199747990}"#;
     const DELTA: &str = r#"{"topic":"orderbook.200.BTCUSDT","type":"delta","ts":1795199748200,"data":{"s":"BTCUSDT","b":[["59089.9","0"]],"a":[["59090.1","0.8"]],"u":18521289,"seq":7961638725},"cts":1795199748190}"#;
     const TRADES: &str = r#"{"topic":"publicTrade.BTCUSDT","type":"snapshot","ts":1795199748300,"data":[{"T":1795199748290,"s":"BTCUSDT","S":"Buy","v":"0.001","p":"59090.1","i":"x","BT":false},{"T":1795199748291,"s":"BTCUSDT","S":"Sell","v":"0.5","p":"59090.0","i":"y","BT":false}]}"#;
@@ -161,7 +170,7 @@ mod tests {
 
     #[test]
     fn one_subscribe_names_the_book_and_the_trades_of_the_market() {
-        let session = Bybit.session("BTCUSDT");
+        let session = SPOT.session("BTCUSDT");
         assert_eq!(session.url, "wss://stream.bybit.com/v5/public/spot");
         let sent: Value = serde_json::from_str(&session.subscribe[0]).unwrap();
         assert_eq!(
@@ -174,13 +183,13 @@ mod tests {
 
     #[test]
     fn the_socket_sends_its_own_snapshot_so_none_is_fetched() {
-        assert_eq!(Bybit.snapshot("BTCUSDT"), Err(DepthError::Unsupported));
-        assert!(!Bybit.book_sync().needs_snapshot());
+        assert_eq!(SPOT.snapshot("BTCUSDT"), Err(DepthError::Unsupported));
+        assert!(!SPOT.book_sync().needs_snapshot());
     }
 
     #[test]
     fn a_snapshot_message_is_a_snapshot_with_its_update_id() {
-        let Event::Book(BookEvent::Snapshot(snapshot)) = only(Bybit.parse(SNAPSHOT)) else {
+        let Event::Book(BookEvent::Snapshot(snapshot)) = only(SPOT.parse(SNAPSHOT)) else {
             panic!("not a snapshot");
         };
         assert_eq!(snapshot.id, 18521288);
@@ -190,21 +199,21 @@ mod tests {
 
     #[test]
     fn a_delta_message_is_a_delta_and_one_with_update_id_one_restarts_the_book() {
-        let Event::Book(BookEvent::Delta(delta)) = only(Bybit.parse(DELTA)) else {
+        let Event::Book(BookEvent::Delta(delta)) = only(SPOT.parse(DELTA)) else {
             panic!("not a delta");
         };
         assert_eq!((delta.first, delta.last), (18521289, 18521289));
         assert_eq!(delta.levels.bids, [(price("59089.9"), 0.0)]);
         let restart = DELTA.replace("18521289", "1");
         assert!(matches!(
-            Bybit.parse(&restart)[..],
+            SPOT.parse(&restart)[..],
             [Event::Book(BookEvent::Snapshot(Snapshot { id: 1, .. }))]
         ));
     }
 
     #[test]
     fn a_trades_side_is_the_takers() {
-        let events = Bybit.parse(TRADES);
+        let events = SPOT.parse(TRADES);
         let sides: Vec<_> = events
             .iter()
             .map(|event| match event {
@@ -233,7 +242,7 @@ mod tests {
             r#"{"topic":"publicTrade.BTCUSDT","data":[{"T":1,"S":"None","v":"1","p":"1"}]}"#,
             r#"{"topic":"publicTrade.BTCUSDT","data":[{"T":1,"S":"Buy","v":"0","p":"1"}]}"#,
         ] {
-            assert!(Bybit.parse(ignored).is_empty(), "{ignored}");
+            assert!(SPOT.parse(ignored).is_empty(), "{ignored}");
         }
     }
 

@@ -43,12 +43,23 @@ pub fn source_for_prefix(prefix: &str) -> Option<DataSource> {
 }
 
 /// Splits `text` at its first colon into a venue and a symbol. `None` when there is no colon.
+/// TradingView's perpetual on Bybit, `BYBIT:BTCUSDT.P`, is Bybit Futures' `BTCUSDT`.
 pub fn parse(text: &str) -> Option<VenueQuery> {
     let (prefix, symbol) = text.split_once(':')?;
+    let mut source = source_for_prefix(prefix);
+    let mut symbol = symbol.trim();
+    if source == Some(DataSource::Bybit)
+        && let Some(contract) = symbol
+            .strip_suffix(".P")
+            .or_else(|| symbol.strip_suffix(".p"))
+    {
+        source = Some(DataSource::BybitFutures);
+        symbol = contract;
+    }
     Some(VenueQuery {
-        source: source_for_prefix(prefix),
+        source,
         prefix: prefix.trim().to_uppercase(),
-        symbol: symbol.trim().to_owned(),
+        symbol: symbol.to_owned(),
     })
 }
 
@@ -68,6 +79,7 @@ mod tests {
             ("OKX", DataSource::Okx),
             ("KRAKEN", DataSource::Kraken),
             ("BYBIT", DataSource::Bybit),
+            ("BYBIT_FUTURES", DataSource::BybitFutures),
             ("GATEIO", DataSource::Gate),
             ("MEXC", DataSource::Mexc),
             ("COINGECKO", DataSource::CoinGecko),
@@ -80,6 +92,18 @@ mod tests {
         ] {
             assert_eq!(source(&format!("{slug}:X")), Some(expected), "{slug}");
         }
+    }
+
+    #[test]
+    fn a_tradingview_perpetual_on_bybit_is_bybit_futures() {
+        let query = parse("BYBIT:BTCUSDT.P").unwrap();
+        assert_eq!(query.source, Some(DataSource::BybitFutures));
+        assert_eq!(query.symbol, "BTCUSDT");
+        assert_eq!(
+            parse("BYBIT:BTCUSDT").unwrap().source,
+            Some(DataSource::Bybit)
+        );
+        assert_eq!(parse("BINANCE:BTCUSDT.P").unwrap().symbol, "BTCUSDT.P");
     }
 
     #[test]

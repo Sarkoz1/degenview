@@ -30,12 +30,13 @@ const RELATED_LIMIT: usize = 6;
 
 /// The markets the picker lists, in the order the providers are asked (and so the order exchanges
 /// that list the same market appear in).
-pub const PROVIDERS: [DataSource; 11] = [
+pub const PROVIDERS: [DataSource; 12] = [
     DataSource::Binance,
     DataSource::Coinbase,
     DataSource::Okx,
     DataSource::Kraken,
     DataSource::Bybit,
+    DataSource::BybitFutures,
     DataSource::Gate,
     DataSource::Mexc,
     DataSource::DexScreener,
@@ -180,6 +181,7 @@ pub fn venue_group(source: DataSource) -> &'static str {
         | DataSource::Okx
         | DataSource::Kraken
         | DataSource::Bybit
+        | DataSource::BybitFutures
         | DataSource::Gate
         | DataSource::Mexc => tr!("Crypto exchanges"),
         DataSource::DexScreener | DataSource::CoinGecko => tr!("DEX & aggregators"),
@@ -199,6 +201,7 @@ pub fn trading_kind(source: DataSource) -> &'static str {
         | DataSource::Bybit
         | DataSource::Gate
         | DataSource::Mexc => tr!("Spot"),
+        DataSource::BybitFutures => tr!("Futures"),
         DataSource::DexScreener => tr!("DEX"),
         DataSource::CoinGecko => tr!("Aggregate"),
         DataSource::Alpaca => tr!("Stock"),
@@ -430,6 +433,7 @@ fn related_markets(asset: &str) -> Vec<SearchResult> {
         DataSource::Okx,
         DataSource::Kraken,
         DataSource::Bybit,
+        DataSource::BybitFutures,
         DataSource::Gate,
         DataSource::Mexc,
     ]
@@ -554,6 +558,7 @@ mod tests {
             DataSource::Okx,
             DataSource::Kraken,
             DataSource::Bybit,
+            DataSource::BybitFutures,
             DataSource::Gate,
             DataSource::Mexc,
             DataSource::DexScreener,

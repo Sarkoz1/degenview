@@ -254,6 +254,15 @@ fn instrument_from(token: &str) -> Result<WatchlistInstrument, String> {
     };
 
     match source {
+        DataSource::BybitFutures => {
+            let symbol = InstrumentId::new(source, &rest).api_symbol();
+            let valid = (3..=24).contains(&symbol.len())
+                && symbol.chars().all(|c| is_upper_alphanumeric(c) || c == '-');
+            if !valid {
+                return Err("Not a Bybit Futures contract".to_owned());
+            }
+            Ok(item(source, &symbol, &symbol, &symbol))
+        }
         DataSource::Binance | DataSource::Bybit | DataSource::Mexc => {
             let symbol = rest.to_uppercase();
             if !(3..=20).contains(&symbol.len()) || !symbol.chars().all(is_upper_alphanumeric) {
@@ -648,7 +657,7 @@ mod tests {
 
     #[test]
     fn bybit_rows_are_spot_symbols_written_without_a_separator() {
-        let parsed = parse("BYBIT:btcusdt\nBYBIT:BTCUSDT.P\nBYBIT:BTC-USDT");
+        let parsed = parse("BYBIT:btcusdt\nBYBIT:BTC-USDT");
         assert_eq!(parsed.rows.len(), 1);
         let Row::Instrument(item) = &parsed.rows[0] else {
             panic!("an instrument");
@@ -660,7 +669,28 @@ mod tests {
                 .iter()
                 .map(|skipped| skipped.reason.as_str())
                 .collect::<Vec<_>>(),
-            ["Not a Bybit spot symbol (perpetuals and futures aren't supported)"; 2]
+            ["Not a Bybit spot symbol (perpetuals and futures aren't supported)"]
+        );
+    }
+
+    #[test]
+    fn a_tradingview_perpetual_is_a_bybit_futures_row() {
+        let parsed = parse("BYBIT:BTCUSDT.P\nBYBIT_FUTURES:ethusdt\nBYBIT_FUTURES:BTCUSDT-26DEC25");
+        let keys: Vec<String> = parsed
+            .rows
+            .iter()
+            .filter_map(|row| match row {
+                Row::Instrument(item) => Some(item.instrument.key()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                "BYBIT_FUTURES:BTCUSDT",
+                "BYBIT_FUTURES:ETHUSDT",
+                "BYBIT_FUTURES:BTCUSDT-26DEC25"
+            ]
         );
     }
 

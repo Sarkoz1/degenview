@@ -45,6 +45,7 @@ Always read [Core guidance](docs/agent-guides/core.md), then every guide whose s
 | The changelog, `changes/` fragments, release notes, or the sheet an update opens | [Releases and updates](docs/agent-guides/releases-updates.md#release-notes-and-the-changelog) |
 | The Flatpak, Linux packaging, or the sandbox | [Flatpak](docs/flatpak.md) |
 | Persisting user data: SQLite tables, `setting` keys, saved state, per-Mac IDs | [Storage and sync](docs/agent-guides/storage.md) |
+| Candles kept on disk (Bybit Futures), Settings ▸ History, freqtrade/CSV imports, `degenview-history` | [Candle history store](docs/history-store.md) |
 | iCloud Sync, the sync outbox, or CloudKit | [iCloud Sync](docs/icloud-sync.md) |
 
 For cross-cutting work, load all matching guides. They hold implementation constraints, not

@@ -38,6 +38,7 @@ pub fn paint(ui: &Ui, rect: Rect, section: SettingsSection) {
         SettingsSection::Sync => art.sync(),
         SettingsSection::Network => art.network(),
         SettingsSection::Storage => art.storage(),
+        SettingsSection::History => art.kept_candles(),
         SettingsSection::About => art.about(),
     }
 }
@@ -596,6 +597,37 @@ impl Art<'_> {
             2.25,
             kit::ORANGE,
         );
+    }
+
+    /// Candles on a card, older ones fading out to the left: history kept on disk.
+    fn kept_candles(&self) {
+        let card = self.scene();
+        let bars: [(f32, f32, bool); 7] = [
+            (0.55, 0.30, true),
+            (0.50, 0.30, false),
+            (0.48, 0.28, true),
+            (0.40, 0.22, true),
+            (0.46, 0.30, false),
+            (0.34, 0.18, true),
+            (0.26, 0.12, true),
+        ];
+        let step = (card.width() - 20.0) / bars.len() as f32;
+        for (index, (top, height, up)) in bars.into_iter().enumerate() {
+            let x = card.left() + 10.0 + step * (index as f32 + 0.5);
+            let fade = 0.45 + 0.55 * index as f32 / (bars.len() - 1) as f32;
+            let color = if up { kit::GREEN } else { kit::RED }.gamma_multiply(fade);
+            let body_top = card.top() + card.height() * top;
+            let body = Rect::from_min_size(
+                pos2(x - step * 0.3, body_top),
+                vec2(step * 0.6, card.height() * height),
+            );
+            self.painter.vline(
+                x,
+                body.top() - 3.0..=body.bottom() + 3.0,
+                Stroke::new(1.2, color),
+            );
+            self.painter.rect_filled(body, 1.0, color);
+        }
     }
 
     /// The app icon.

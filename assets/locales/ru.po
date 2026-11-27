@@ -22344,3 +22344,188 @@ msgstr "Область"
 msgctxt "window button"
 msgid "Minimize"
 msgstr "Свернуть"
+
+#: src/ui/settings/history.rs
+msgid "A UTC date, YYYY-MM-DD."
+msgstr "Дата по UTC, ГГГГ-ММ-ДД."
+
+#: src/ui/settings/history.rs
+msgid "A freqtrade data folder"
+msgstr "Папка с данными freqtrade"
+
+#: src/ui/settings/history.rs
+msgid "Bybit Futures candles kept on this computer: charts open from them and download only what is missing."
+msgstr "Свечи Bybit Futures, сохранённые на этом компьютере: графики открываются из них и докачивают только недостающее."
+
+#: src/ui/settings/history.rs
+msgid "Bybit has no candles of that length."
+msgstr "У Bybit нет свечей такой длины."
+
+#: src/ui/settings/history.rs
+msgid "Bybit refuses some countries. If its candles do not load, set a proxy in Settings ▸ Network."
+msgstr "Bybit отказывает некоторым странам. Если свечи не загружаются, настройте прокси в Настройки ▸ Сеть."
+
+#: src/ui/settings/history.rs
+msgid "Candle files of Bybit perpetuals as freqtrade keeps them (user_data/data/bybit/futures: .feather, .json, .jsongz) and CSV files named SYMBOL-1m.csv. One-minute files also make the longer lengths."
+msgstr "Файлы свечей бессрочных контрактов Bybit в том виде, в каком их хранит freqtrade (user_data/data/bybit/futures: .feather, .json, .jsongz), и CSV-файлы с именами СИМВОЛ-1m.csv. Из минутных файлов строятся и более длинные таймфреймы."
+
+#: src/ui/settings/history.rs
+msgid "Candle length"
+msgstr "Длина свечи"
+
+#: src/ui/settings/history.rs
+msgid "Choose Another Folder…"
+msgstr "Выбрать другую папку…"
+
+#: src/ui/settings/history.rs
+msgid "Choose Folder…"
+msgstr "Выбрать папку…"
+
+#: src/ui/settings/history.rs
+msgid "Choose a freqtrade data folder"
+msgstr "Выберите папку с данными freqtrade"
+
+#: src/ui/settings/history.rs
+msgid "Contract"
+msgstr "Контракт"
+
+#: src/ui/settings/history.rs
+msgid "Delete the candles of {market}?"
+msgstr "Удалить свечи {market}?"
+
+#: src/ui/settings/history.rs
+msgid "Download"
+msgstr "Скачать"
+
+#: src/ui/settings/history.rs
+msgid "Download from Bybit"
+msgstr "Скачать с Bybit"
+
+#: src/ui/settings/history.rs
+msgid "Empty imports every market of the folder."
+msgstr "Пусто — импортируются все рынки папки."
+
+#: src/ui/settings/history.rs
+msgid "Every candle from a date to now. What is already kept is not downloaded again."
+msgstr "Все свечи от даты до текущего момента. Уже сохранённое повторно не скачивается."
+
+#: src/ui/settings/history.rs
+msgid "Every length kept of this market is deleted. Charts download what they show again."
+msgstr "Удаляются все сохранённые таймфреймы этого рынка. Графики заново скачают то, что показывают."
+
+#: src/ui/settings/history.rs
+msgid "Filter"
+msgstr "Фильтр"
+
+#: src/ui/settings/history.rs
+msgid "Futures"
+msgstr "Фьючерсы"
+
+#: src/ui/settings/history.rs
+msgid "Import freqtrade data"
+msgstr "Импорт данных freqtrade"
+
+#: src/ui/settings/history.rs
+msgid "Import {count} File"
+msgid_plural "Import {count} Files"
+msgstr[0] "Импортировать {count} файл"
+msgstr[1] "Импортировать {count} файла"
+msgstr[2] "Импортировать {count} файлов"
+
+#: src/ui/settings/history.rs
+msgid "Imported {candles} candles from {files} files."
+msgstr "Импортировано свечей: {candles}, файлов: {files}."
+
+#: src/ui/settings/history.rs
+msgid "Imported {candles} candles from {files} files; {count} file could not be read."
+msgid_plural "Imported {candles} candles from {files} files; {count} files could not be read."
+msgstr[0] "Импортировано свечей: {candles}, файлов: {files}; не удалось прочитать {count} файл."
+msgstr[1] "Импортировано свечей: {candles}, файлов: {files}; не удалось прочитать {count} файла."
+msgstr[2] "Импортировано свечей: {candles}, файлов: {files}; не удалось прочитать {count} файлов."
+
+#: src/ui/settings/history.rs
+msgid "Imported {done} of {total} files"
+msgstr "Импортировано файлов: {done} из {total}"
+
+#: src/ui/settings/history.rs
+msgid "Kept on this computer"
+msgstr "Сохранено на этом компьютере"
+
+#: src/ui/settings/history.rs
+msgid "Looking through the folder…"
+msgstr "Просмотр папки…"
+
+#: src/ui/settings/history.rs
+msgid "Markets"
+msgstr "Рынки"
+
+#: src/ui/settings/history.rs
+msgid "Name a contract, such as BTCUSDT."
+msgstr "Укажите контракт, например BTCUSDT."
+
+#: src/ui/settings/history.rs
+msgid "No market matches."
+msgstr "Нет подходящих рынков."
+
+#: src/ui/settings/history.rs
+msgid "One Bybit serves: 1m 3m 5m 15m 30m 1h 2h 4h 6h 12h 1D 1W 1M."
+msgstr "Одна из тех, что есть у Bybit: 1m 3m 5m 15m 30m 1h 2h 4h 6h 12h 1D 1W 1M."
+
+#: src/ui/settings/history.rs
+msgid "Stopped after {files} files: {candles} candles imported."
+msgstr "Остановлено после файлов: {files}; импортировано свечей: {candles}."
+
+#: src/ui/settings/history.rs
+msgid "Stopped: {market} is kept back to {date}."
+msgstr "Остановлено: {market} сохранён начиная с {date}."
+
+#: src/ui/settings/history.rs
+msgid "The date is not a YYYY-MM-DD date."
+msgstr "Дата не в формате ГГГГ-ММ-ДД."
+
+#: src/ui/settings/history.rs
+msgid "The date is not in the past."
+msgstr "Дата не в прошлом."
+
+#: src/ui/settings/history.rs
+msgid "{count} candles, back to {date}"
+msgstr "Свечей: {count}, начиная с {date}"
+
+#: src/ui/settings/history.rs
+msgid "{count} more market: filter to find it."
+msgid_plural "{count} more markets: filter to find them."
+msgstr[0] "Ещё {count} рынок: используйте фильтр."
+msgstr[1] "Ещё {count} рынка: используйте фильтр."
+msgstr[2] "Ещё {count} рынков: используйте фильтр."
+
+#: src/ui/settings/history.rs
+msgid "{count} other file is left out: mark prices, funding rates, open interest and spot pairs are not prices of a contract."
+msgid_plural "{count} other files are left out: mark prices, funding rates, open interest and spot pairs are not prices of a contract."
+msgstr[0] "Пропущен ещё {count} файл: mark-цены, ставки фандинга, открытый интерес и спотовые пары — не цены контракта."
+msgstr[1] "Пропущено ещё {count} файла: mark-цены, ставки фандинга, открытый интерес и спотовые пары — не цены контракта."
+msgstr[2] "Пропущено ещё {count} файлов: mark-цены, ставки фандинга, открытый интерес и спотовые пары — не цены контракта."
+
+#: src/ui/settings/history.rs
+msgid "{files} files of {count} market · {size}"
+msgid_plural "{files} files of {count} markets · {size}"
+msgstr[0] "Файлов: {files}, {count} рынок · {size}"
+msgstr[1] "Файлов: {files}, {count} рынка · {size}"
+msgstr[2] "Файлов: {files}, {count} рынков · {size}"
+
+#: src/ui/settings/history.rs
+msgid "{lengths} · since {date} · {size}"
+msgstr "{lengths} · с {date} · {size}"
+
+#: src/ui/settings/history.rs
+msgid "{market} is kept back to {date}: {count} candles."
+msgstr "{market} сохранён начиная с {date}: свечей {count}."
+
+#: src/ui/settings/history.rs
+msgctxt "history job"
+msgid "Stop"
+msgstr "Остановить"
+
+#: src/ui/settings/history.rs
+msgctxt "disk space"
+msgid "Size"
+msgstr "Размер"

@@ -124,6 +124,11 @@ pub fn run_alert_agent() -> Result<(), Box<dyn std::error::Error>> {
     host::alert::runtime::run_alert_agent()
 }
 
+/// `degenview-history`: imports and downloads into the candle history store.
+pub fn run_history_cli(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
+    service::history::cli::run(args)
+}
+
 /// Fraction of the canvas the icon art fills. AppKit draws `applicationIconImage` as-is, so the
 /// standard macOS margin (824pt squircle in a 1024pt canvas) must be baked in.
 #[cfg(target_os = "macos")]

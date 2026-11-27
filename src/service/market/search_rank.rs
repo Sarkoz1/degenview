@@ -104,7 +104,7 @@ fn quote_order(result: &SearchResult) -> usize {
         DataSource::Coinbase => Some("USD"),
         DataSource::Okx => Some("USDT"),
         DataSource::Kraken => Some("USD"),
-        DataSource::Bybit => Some("USDT"),
+        DataSource::Bybit | DataSource::BybitFutures => Some("USDT"),
         DataSource::Gate => Some("USDT"),
         DataSource::Mexc => Some("USDT"),
         _ => None,

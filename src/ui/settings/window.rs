@@ -1,6 +1,7 @@
 //! The app's Settings window: a sidebar of badge-and-title rows beside the selected page —
 //! Appearance, Alpaca, Oanda, CoinMarketCap, Notifications (how alerts are delivered, and the
-//! background agent's health), Webhooks, Storage (the cache) and About.
+//! background agent's health), Webhooks, Storage (the cache), History (candles kept on disk) and
+//! About.
 //!
 //! A pure view: it reads settings values and returns `SettingsAction`s for the host.
 
@@ -16,6 +17,7 @@ use crate::service::keychain::api_keys::{
 use crate::ui::icons::{self, Icon};
 use crate::ui::kit::{Tone, time_text::relative_time};
 use crate::ui::settings::api_keys::{self, ApiKeysState};
+use crate::ui::settings::history::{self, HistoryAction, HistoryState};
 use crate::ui::settings::mcp::{self, McpSettingsInput, McpSettingsState};
 use crate::ui::settings::storage::{self, StorageAction, StorageState};
 use crate::ui::webhook::settings::{
@@ -28,7 +30,7 @@ pub const SIDEBAR_WIDTH: f32 = 224.0;
 /// The Settings window: the sidebar and a 616-point page.
 pub const WINDOW_SIZE: Vec2 = Vec2::new(840.0, 600.0);
 /// The smallest the window can be made: tall enough for every sidebar row.
-pub const MIN_SIZE: Vec2 = Vec2::new(520.0, 480.0);
+pub const MIN_SIZE: Vec2 = Vec2::new(520.0, 528.0);
 
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub enum SettingsSection {
@@ -47,11 +49,12 @@ pub enum SettingsSection {
     Sync,
     Network,
     Storage,
+    History,
     About,
 }
 
 impl SettingsSection {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::Appearance,
         Self::PineStudio,
         Self::Alpaca,
@@ -66,6 +69,7 @@ impl SettingsSection {
         Self::Sync,
         Self::Network,
         Self::Storage,
+        Self::History,
         Self::About,
     ];
 
@@ -90,6 +94,7 @@ impl SettingsSection {
             Self::Snapshots => tr!("Snapshots"),
             Self::Network => tr!("Network"),
             Self::Storage => tr!("Storage"),
+            Self::History => tr!("History"),
             Self::Mcp => tr!("MCP Server"),
             Self::Sync => tr!("iCloud Sync"),
             Self::About => tr!("About"),
@@ -111,6 +116,7 @@ impl SettingsSection {
             Self::Snapshots => Color32::from_rgb(76, 201, 98),
             Self::Network => Color32::from_rgb(90, 200, 250),
             Self::Storage => Color32::from_rgb(52, 199, 89),
+            Self::History => Color32::from_rgb(255, 149, 0),
             Self::Mcp => Color32::from_rgb(191, 90, 242),
             Self::Sync => Color32::from_rgb(64, 156, 255),
             Self::About => Color32::from_rgb(142, 142, 147),
@@ -132,6 +138,7 @@ impl SettingsSection {
             Self::Snapshots => "snapshots",
             Self::Network => "network",
             Self::Storage => "storage",
+            Self::History => "history",
             Self::Mcp => "mcp",
             Self::Sync => "icloud",
             Self::About => "about",
@@ -144,6 +151,8 @@ pub enum SettingsAction {
     Webhook(WebhookSettingsAction),
     /// A request from the Storage page: read the cache sizes, or clear the cache.
     Storage(StorageAction),
+    /// A request from the History page: list, import, download or delete kept candles.
+    History(HistoryAction),
     /// A theme tile on the Appearance page was picked.
     SetTheme(crate::ui::theme::AppTheme),
     /// A tab title style on the Appearance page was picked (or restored to the default).
@@ -200,6 +209,7 @@ pub struct SettingsState {
     pub ai: crate::ui::settings::ai::AiSettingsState,
     pub network: crate::ui::settings::network::NetworkState,
     pub storage: StorageState,
+    pub history: HistoryState,
     pub mcp: McpSettingsState,
     pub snapshots: crate::ui::settings::snapshots::SnapshotsState,
     pub pine_studio: crate::ui::settings::pine_studio::PineStudioState,
@@ -362,6 +372,7 @@ impl SettingsSection {
             Self::Snapshots => Icon::Camera,
             Self::Network => Icon::Globe,
             Self::Storage => Icon::Layers,
+            Self::History => Icon::BarChart,
             Self::Mcp => Icon::LockFill,
             Self::Sync => Icon::Cycle,
             Self::About => Icon::InfoCircle,
@@ -423,6 +434,10 @@ pub fn show(
     if section != SettingsSection::Storage {
         // Coming back to the page reads the sizes again.
         state.storage.leave();
+    }
+    if section != SettingsSection::History {
+        // Coming back to the page lists the store again.
+        state.history.leave();
     }
     if section != SettingsSection::PineStudio {
         // Coming back to the page starts at the themes, not in the middle of an edit.
@@ -557,6 +572,18 @@ pub fn show(
                 |ui| storage::body(ui, &mut state.storage, &mut storage_actions),
             );
             actions.extend(storage_actions.into_iter().map(SettingsAction::Storage));
+        }
+        SettingsSection::History => {
+            let mut history_actions = Vec::new();
+            page_shell(
+                &mut page,
+                section,
+                tr!(
+                    "Bybit Futures candles kept on this computer: charts open from them and download only what is missing."
+                ),
+                |ui| history::body(ui, &mut state.history, &mut history_actions),
+            );
+            actions.extend(history_actions.into_iter().map(SettingsAction::History));
         }
         SettingsSection::Mcp => {
             let mut mcp_actions = Vec::new();

@@ -3,7 +3,8 @@
 
 use super::{DepthError, binance, bybit};
 use crate::model::depth::{BookSync, Event, Price, Snapshot};
-use crate::model::exchange::Exchange;
+use crate::model::exchange::{Exchange, Market, Venue};
+use crate::service::market::bybit::Category;
 use crate::service::net::ws::Session;
 
 pub trait DepthVenue: Send + Sync {
@@ -28,10 +29,16 @@ pub trait DepthVenue: Send + Sync {
     fn parse(&self, text: &str) -> Vec<Event>;
 }
 
-/// The venue of `exchange`.
-pub fn for_exchange(exchange: Exchange) -> Box<dyn DepthVenue> {
-    match exchange {
+/// The implementation of `venue`. Binance's book is its spot one; Bybit's is spot or its linear
+/// perpetual.
+pub fn for_venue(venue: Venue) -> Box<dyn DepthVenue> {
+    match venue.exchange {
         Exchange::Binance => Box::new(binance::Binance),
-        Exchange::Bybit => Box::new(bybit::Bybit),
+        Exchange::Bybit => Box::new(bybit::Bybit {
+            category: match venue.market {
+                Market::Spot => Category::Spot,
+                Market::Perpetual => Category::Linear,
+            },
+        }),
     }
 }

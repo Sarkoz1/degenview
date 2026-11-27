@@ -21,6 +21,7 @@ pub fn ticker_icon(ui: &Ui, rect: Rect, symbol: &str, source: DataSource) {
         | DataSource::Okx
         | DataSource::Kraken
         | DataSource::Bybit
+        | DataSource::BybitFutures
         | DataSource::Gate
         | DataSource::Mexc
         | DataSource::CoinGecko => Some((DataSource::Binance, format!("{base}USDT"))),

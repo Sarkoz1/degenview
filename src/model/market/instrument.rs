@@ -55,6 +55,7 @@ impl InstrumentId {
                     format!("{upper}USDT")
                 }
             }
+            DataSource::BybitFutures => bybit_contract_id(&self.symbol),
             DataSource::Coinbase | DataSource::Okx => {
                 let id = self.symbol.to_uppercase().replace('/', "-");
                 if id.contains('-') {
@@ -107,6 +108,7 @@ impl InstrumentId {
         match source {
             DataSource::Binance
             | DataSource::Bybit
+            | DataSource::BybitFutures
             | DataSource::Mexc
             | DataSource::Coinbase
             | DataSource::Okx
@@ -119,9 +121,63 @@ impl InstrumentId {
     }
 }
 
+/// Bybit's id of a linear contract however it is written: `BTCUSDT`, `btc/usdt`, a bare `BTC`
+/// (USDT), TradingView's `BTCUSDT.P` and freqtrade's `BTC/USDT:USDT` are the perpetual `BTCUSDT`;
+/// `BTCPERP` (USDC) and a dated `BTCUSDT-26DEC25` are kept as they are.
+fn bybit_contract_id(symbol: &str) -> String {
+    let upper = symbol.trim().to_uppercase();
+    // freqtrade names the settlement currency after a colon; TradingView marks a perpetual `.P`.
+    let upper = upper.split(':').next().unwrap_or(&upper);
+    let upper = upper.strip_suffix(".P").unwrap_or(upper);
+    let (pair, expiry) = match upper.split_once('-') {
+        // `BTC-USDT` is a pair; `BTCUSDT-26DEC25` and `BTC-26DEC25` name an expiry.
+        Some((head, tail)) if tail.starts_with(|c: char| c.is_ascii_digit()) => {
+            (head.to_owned(), Some(tail))
+        }
+        _ => (upper.replace(['/', '-', '_', ' '], ""), None),
+    };
+    let pair = if crate::model::market::source::split_bybit_contract(&pair).is_some()
+        || expiry.is_some()
+    {
+        pair
+    } else {
+        format!("{pair}USDT")
+    };
+    match expiry {
+        Some(expiry) => format!("{pair}-{expiry}"),
+        None => pair,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bybit_contract_is_one_market_however_it_is_written() {
+        let id = |symbol: &str| InstrumentId::new(DataSource::BybitFutures, symbol).api_symbol();
+        for symbol in [
+            "BTCUSDT",
+            "btcusdt",
+            "BTC/USDT",
+            "btc-usdt",
+            "BTC",
+            "BTCUSDT.P",
+            "BTC/USDT:USDT",
+        ] {
+            assert_eq!(id(symbol), "BTCUSDT", "{symbol}");
+        }
+        assert_eq!(id("1000pepe/usdt:usdt"), "1000PEPEUSDT");
+        assert_eq!(id("ethperp"), "ETHPERP");
+        assert_eq!(id("BTC/USDC:USDC"), "BTCUSDC");
+        assert_eq!(id("btcusdt-26dec25"), "BTCUSDT-26DEC25");
+        assert_eq!(id("BTC-26DEC25"), "BTC-26DEC25");
+        // Spot and perpetual `BTCUSDT` are two markets.
+        assert_ne!(
+            InstrumentId::new(DataSource::BybitFutures, "BTCUSDT").key(),
+            InstrumentId::new(DataSource::Bybit, "BTCUSDT").key()
+        );
+    }
 
     #[test]
     fn identity_is_source_qualified_and_case_normalized() {

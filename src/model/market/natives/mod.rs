@@ -224,7 +224,7 @@ impl DataSource {
             Self::Coinbase => &COINBASE,
             Self::Okx => &OKX,
             Self::Kraken => &KRAKEN,
-            Self::Bybit => &BYBIT,
+            Self::Bybit | Self::BybitFutures => &BYBIT,
             Self::Gate => &GATE,
             Self::Mexc => &MEXC,
             Self::Alpaca => &ALPACA,
@@ -267,6 +267,7 @@ impl DataSource {
             | Self::Okx
             | Self::Kraken
             | Self::Bybit
+            | Self::BybitFutures
             | Self::Gate
             | Self::Mexc
             | Self::Alpaca
@@ -291,6 +292,7 @@ impl DataSource {
             | Self::Okx
             | Self::Kraken
             | Self::Bybit
+            | Self::BybitFutures
             | Self::Gate
             | Self::Mexc
             | Self::Alpaca

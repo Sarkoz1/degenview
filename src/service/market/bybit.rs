@@ -1,8 +1,13 @@
-//! Bybit spot candles and its market list. Public v5 endpoints, no key.
+//! Bybit candles and market lists: spot ([`BYBIT`]) and linear contracts ([`BYBIT_FUTURES`], the
+//! USDT and USDC perpetuals and dated futures). Public v5 endpoints, no key; the two differ only in
+//! their `category`.
 //!
 //! `/market/kline` answers up to 1,000 rows newest first, `[start ms, open, high, low, close,
 //! volume, turnover]`, and pages back with an `end` cursor. Failures arrive as HTTP 200 with a
 //! `retCode` other than 0; some regions are refused with HTTP 403.
+//!
+//! Linear candles pass through the local history store (`service::history`): what it holds is
+//! read from disk and only what it lacks is asked for.
 
 use super::candles::plan;
 use super::catalog::Catalog;
@@ -10,6 +15,7 @@ use super::paging::Paging;
 use super::search_rank::normalize;
 use crate::model::market::bucket::next_bucket_start_ms;
 use crate::model::{DataSource, InstrumentId, Kline, Timeframe};
+use crate::service::history;
 use crate::service::net::http;
 use crate::service::net::ws::Keepalive;
 use crate::service::{MarketSource, ProviderError, SearchResult, rank_results};
@@ -19,9 +25,58 @@ use std::time::Duration;
 
 pub(crate) const BASE_URL: &str = "https://api.bybit.com/v5/market";
 
-pub struct Bybit;
+/// Which of Bybit's markets: its v5 API takes the same requests for both, with a `category`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Category {
+    Spot,
+    /// USDT and USDC contracts, perpetual and dated.
+    Linear,
+}
 
-pub const BYBIT: Bybit = Bybit;
+impl Category {
+    pub fn source(self) -> DataSource {
+        match self {
+            Self::Spot => DataSource::Bybit,
+            Self::Linear => DataSource::BybitFutures,
+        }
+    }
+
+    /// The `category` of a request and the path of the public socket.
+    pub fn api(self) -> &'static str {
+        match self {
+            Self::Spot => "spot",
+            Self::Linear => "linear",
+        }
+    }
+
+    /// The category a source is, when it is one of Bybit's.
+    pub fn of(source: DataSource) -> Option<Self> {
+        match source {
+            DataSource::Bybit => Some(Self::Spot),
+            DataSource::BybitFutures => Some(Self::Linear),
+            _ => None,
+        }
+    }
+
+    fn catalog(self) -> &'static Catalog<Pair> {
+        match self {
+            Self::Spot => &SPOT_CATALOG,
+            Self::Linear => &LINEAR_CATALOG,
+        }
+    }
+}
+
+pub struct Bybit {
+    category: Category,
+}
+
+pub const BYBIT: Bybit = Bybit {
+    category: Category::Spot,
+};
+
+pub const BYBIT_FUTURES: Bybit = Bybit {
+    category: Category::Linear,
+};
 
 /// Bybit's heartbeat on every public socket: `{"op":"ping"}`, answered by a reply that starts
 /// `{"success":true,"ret_msg":"pong"`.
@@ -32,14 +87,14 @@ pub const KEEPALIVE: Keepalive = Keepalive::Text {
 
 /// 1,000 rows a request and 60 pages (a 22-minute chart of 500 candles is 12). Bybit allows 600
 /// requests per 5 seconds per IP, far more than a chart asks for, so the pages are not spaced.
-const PAGING: Paging = Paging {
+pub(crate) const PAGING: Paging = Paging {
     page: 1_000,
     max_candles: 60_000,
     pause: Duration::ZERO,
 };
 
 /// Bybit's `interval` for a candle length it serves itself: minutes (`"1"`, `"60"`, `"720"`), or
-/// `"D"`, `"W"` and `"M"`.
+/// `"D"`, `"W"` and `"M"`. Spot and linear markets have the same ones.
 pub(crate) fn interval(timeframe: Timeframe) -> Option<String> {
     if !DataSource::Bybit.natives().contains(&timeframe) {
         return None;
@@ -56,9 +111,37 @@ pub(crate) fn interval(timeframe: Timeframe) -> Option<String> {
 }
 
 /// Bybit's name of a market, `BTCUSDT`, which its REST API and its websocket take. `BTC/USDT`,
-/// `btc-usdt` and a bare `BTC` (USDT) are accepted.
-pub(crate) fn symbol_id(symbol: &str) -> String {
-    InstrumentId::new(DataSource::Bybit, symbol).api_symbol()
+/// `btc-usdt` and a bare `BTC` (USDT) are accepted, and for a contract TradingView's `BTCUSDT.P`
+/// and freqtrade's `BTC/USDT:USDT`.
+pub(crate) fn symbol_id(category: Category, symbol: &str) -> String {
+    InstrumentId::new(category.source(), symbol).api_symbol()
+}
+
+impl Bybit {
+    /// Up to `wanted` candles of `base` that open before `after`, oldest first; a short answer is
+    /// the start of the market's history. Linear markets read what the history store holds and
+    /// ask Bybit only for the rest.
+    fn page(
+        &self,
+        id: &str,
+        base: Timeframe,
+        after: i64,
+        wanted: usize,
+    ) -> Result<Vec<Kline>, ProviderError> {
+        let category = self.category;
+        // `end` includes the candle that opens at it; `after` is exclusive.
+        let fetch =
+            |after: i64, wanted: usize| fetch_page(category, id, base, wanted, Some(after - 1));
+        match category {
+            Category::Spot => fetch(after, wanted),
+            Category::Linear => history::page(
+                &history::Series::new(category.source(), id, base),
+                after,
+                wanted,
+                fetch,
+            ),
+        }
+    }
 }
 
 impl MarketSource for Bybit {
@@ -68,14 +151,20 @@ impl MarketSource for Bybit {
         timeframe: Timeframe,
         limit: u32,
     ) -> Result<Vec<Kline>, ProviderError> {
-        let plan = plan(DataSource::Bybit, timeframe)?;
+        let plan = plan(self.category.source(), timeframe)?;
         let requested = PAGING.requested(plan, limit as usize);
         if requested > PAGING.page {
             // More base candles than one request holds: page back from now.
             let end_ms = crate::clock::now_ms() + 1;
             return self.fetch_klines_range(symbol, timeframe, 0, end_ms, limit as usize);
         }
-        let rows = fetch_page(&symbol_id(symbol), plan.base(), requested, None)?;
+        let end_ms = crate::clock::now_ms() + 1;
+        let rows = self.page(
+            &symbol_id(self.category, symbol),
+            plan.base(),
+            end_ms,
+            requested,
+        )?;
         Ok(plan.shape(rows, requested, limit as usize))
     }
 
@@ -87,12 +176,11 @@ impl MarketSource for Bybit {
         end_ms: i64,
         max: usize,
     ) -> Result<Vec<Kline>, ProviderError> {
-        let plan = plan(DataSource::Bybit, timeframe)?;
+        let plan = plan(self.category.source(), timeframe)?;
         let requested = PAGING.requested(plan, max);
-        let id = symbol_id(symbol);
+        let id = symbol_id(self.category, symbol);
         let candles = PAGING.back(start_ms, end_ms, requested, |after, wanted| {
-            // `end` includes the candle that opens at it; `after` is exclusive.
-            fetch_page(&id, plan.base(), wanted, Some(after - 1))
+            self.page(&id, plan.base(), after, wanted)
         })?;
         Ok(plan.shape(candles, requested, max))
     }
@@ -103,22 +191,28 @@ impl MarketSource for Bybit {
         if needle.is_empty() {
             return Ok(Vec::new());
         }
-        let pairs = CATALOG.get(download_pairs)?;
-        let results = matching_pairs(&pairs, &needle);
+        let category = self.category;
+        let pairs = category.catalog().get(|| download_pairs(category))?;
+        let results = matching_pairs(category.source(), &pairs, &needle);
         Ok(rank_results(results, query).into_iter().take(20).collect())
     }
 }
 
-fn fetch_page(
+/// Up to `limit` candles of `base` that open at or before `end_ms` (the newest without it), oldest
+/// first, straight from Bybit.
+pub(crate) fn fetch_page(
+    category: Category,
     id: &str,
     base: Timeframe,
     limit: usize,
     end_ms: Option<i64>,
 ) -> Result<Vec<Kline>, ProviderError> {
     let interval =
-        interval(base).ok_or_else(|| ProviderError::unsupported(DataSource::Bybit, base))?;
-    let mut url =
-        format!("{BASE_URL}/kline?category=spot&symbol={id}&interval={interval}&limit={limit}");
+        interval(base).ok_or_else(|| ProviderError::unsupported(category.source(), base))?;
+    let mut url = format!(
+        "{BASE_URL}/kline?category={}&symbol={id}&interval={interval}&limit={limit}",
+        category.api()
+    );
     if let Some(end_ms) = end_ms {
         url.push_str(&format!("&end={end_ms}"));
     }
@@ -207,18 +301,18 @@ fn parse_row(row: &Value, base: Timeframe) -> Result<Kline, ProviderError> {
 }
 
 /// The listed markets whose name contains `needle` (letters and digits, upper case).
-fn matching_pairs(pairs: &[Pair], needle: &str) -> Vec<SearchResult> {
+fn matching_pairs(source: DataSource, pairs: &[Pair], needle: &str) -> Vec<SearchResult> {
     pairs
         .iter()
-        .filter(|pair| pair.id.contains(needle))
+        .filter(|pair| normalize(&pair.id).contains(needle))
         .map(|pair| {
-            SearchResult::new(DataSource::Bybit, pair.id.clone(), pair.id.clone())
+            SearchResult::new(source, pair.id.clone(), pair.id.clone())
                 .pair(pair.base.clone(), pair.quote.clone())
         })
         .collect()
 }
 
-/// One tradable spot market from `instruments-info`: all the search needs of it.
+/// One tradable market from `instruments-info`: all the search needs of it.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 struct Pair {
     id: String,
@@ -226,22 +320,28 @@ struct Pair {
     quote: String,
 }
 
-/// Every spot market that is trading, downloaded at most once a day.
-static CATALOG: Catalog<Pair> = Catalog::new("catalog_bybit");
+/// Every market of a category that is trading, downloaded at most once a day.
+static SPOT_CATALOG: Catalog<Pair> = Catalog::new("catalog_bybit");
+static LINEAR_CATALOG: Catalog<Pair> = Catalog::new("catalog_bybit_linear");
 
-/// Forgets the list held in memory (after the disk cache was cleared).
+/// Forgets the lists held in memory (after the disk cache was cleared).
 pub(in crate::service) fn clear_catalog() {
-    CATALOG.clear_memory();
+    SPOT_CATALOG.clear_memory();
+    LINEAR_CATALOG.clear_memory();
 }
 
-/// The most pages of the market list followed: 509 markets fit one page of 1,000.
+/// The most pages of the market list followed: 509 spot markets and about 650 contracts fit one
+/// page of 1,000.
 const CATALOG_PAGES: usize = 10;
 
-fn download_pairs() -> Result<Vec<Pair>, ProviderError> {
+fn download_pairs(category: Category) -> Result<Vec<Pair>, ProviderError> {
     let mut pairs = Vec::new();
     let mut cursor = String::new();
     for _ in 0..CATALOG_PAGES {
-        let url = format!("{BASE_URL}/instruments-info?category=spot&limit=1000{cursor}");
+        let url = format!(
+            "{BASE_URL}/instruments-info?category={}&limit=1000{cursor}",
+            category.api()
+        );
         let (page, next) = parse_pairs(&get(&url)?)?;
         pairs.extend(page);
         match next {
@@ -252,7 +352,8 @@ fn download_pairs() -> Result<Vec<Pair>, ProviderError> {
     Ok(pairs)
 }
 
-/// The trading markets of a page and the cursor of the next one, if there is one.
+/// The trading markets of a page and the cursor of the next one, if there is one. Spot rows and
+/// contract rows share these fields; a contract's `quoteCoin` is what it settles in.
 fn parse_pairs(body: &str) -> Result<(Vec<Pair>, Option<String>), ProviderError> {
     let result = result_of(body)?;
     let pairs = result
@@ -328,10 +429,15 @@ mod tests {
 
     #[test]
     fn symbols_are_bybits_however_they_are_spelled() {
-        assert_eq!(symbol_id("btc/usdt"), "BTCUSDT");
-        assert_eq!(symbol_id("ETH-USDC"), "ETHUSDC");
-        assert_eq!(symbol_id("sol"), "SOLUSDT");
-        assert_eq!(symbol_id("WBTC"), "WBTCUSDT");
+        let spot = |symbol| symbol_id(Category::Spot, symbol);
+        assert_eq!(spot("btc/usdt"), "BTCUSDT");
+        assert_eq!(spot("ETH-USDC"), "ETHUSDC");
+        assert_eq!(spot("sol"), "SOLUSDT");
+        assert_eq!(spot("WBTC"), "WBTCUSDT");
+        let linear = |symbol| symbol_id(Category::Linear, symbol);
+        assert_eq!(linear("BTC/USDT:USDT"), "BTCUSDT");
+        assert_eq!(linear("BTCUSDT.P"), "BTCUSDT");
+        assert_eq!(linear("ethperp"), "ETHPERP");
     }
 
     const ROWS: &str = r#"{"retCode":0,"retMsg":"OK","result":{"category":"spot","symbol":"BTCUSDT","list":[
@@ -425,11 +531,11 @@ mod tests {
             },
         ];
         for query in ["btcusdt", "BTC-USDT", "btc/usdt", "BTC USDT"] {
-            let found = matching_pairs(&pairs, &normalize(query));
+            let found = matching_pairs(DataSource::Bybit, &pairs, &normalize(query));
             assert_eq!(found.len(), 1, "{query}");
             assert_eq!(found[0].symbol, "BTCUSDT");
         }
-        assert_eq!(matching_pairs(&pairs, "BTC").len(), 2);
+        assert_eq!(matching_pairs(DataSource::Bybit, &pairs, "BTC").len(), 2);
     }
 
     /// Run with `cargo test --lib bybit::tests::live -- --ignored --nocapture`.
@@ -471,5 +577,45 @@ mod tests {
             .fetch_klines("NOPEUSDT", Timeframe::HOUR_1, 5)
             .unwrap_err();
         assert_eq!(error.to_string(), "Bybit: Not supported symbols");
+    }
+
+    #[test]
+    fn a_contract_catalog_row_is_a_pair_settled_in_its_quote() {
+        let body = r#"{"retCode":0,"result":{"category":"linear","nextPageCursor":"","list":[
+            {"symbol":"BTCUSDT","contractType":"LinearPerpetual","status":"Trading","baseCoin":"BTC","quoteCoin":"USDT","settleCoin":"USDT"},
+            {"symbol":"ETHPERP","contractType":"LinearPerpetual","status":"Trading","baseCoin":"ETH","quoteCoin":"USDC","settleCoin":"USDC"},
+            {"symbol":"BTCUSDT-26DEC25","contractType":"LinearFutures","status":"Trading","baseCoin":"BTC","quoteCoin":"USDT","settleCoin":"USDT"},
+            {"symbol":"OLDUSDT","contractType":"LinearPerpetual","status":"Closed","baseCoin":"OLD","quoteCoin":"USDT","settleCoin":"USDT"}
+        ]}}"#;
+        let (pairs, _) = parse_pairs(body).expect("pairs");
+        assert_eq!(pairs.len(), 3);
+        let found = matching_pairs(DataSource::BybitFutures, &pairs, &normalize("eth perp"));
+        assert_eq!(found[0].symbol, "ETHPERP");
+        assert_eq!(found[0].quote.as_deref(), Some("USDC"));
+        assert_eq!(found[0].source, DataSource::BybitFutures);
+        let dated = matching_pairs(
+            DataSource::BybitFutures,
+            &pairs,
+            &normalize("btcusdt-26dec25"),
+        );
+        assert_eq!(dated.len(), 1);
+    }
+
+    /// Run with `cargo test --lib bybit::tests::live_futures -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs the network"]
+    fn live_futures_serve_perpetual_candles_and_contracts() {
+        let hits = BYBIT_FUTURES.search_tickers("btcusdt").expect("search");
+        assert_eq!(hits[0].symbol, "BTCUSDT");
+        assert_eq!(hits[0].source, DataSource::BybitFutures);
+        let candles = BYBIT_FUTURES
+            .fetch_klines("BTCUSDT", Timeframe::MINUTE_1, 1_500)
+            .expect("candles");
+        assert_eq!(candles.len(), 1_500);
+        let spot = BYBIT
+            .fetch_klines("BTCUSDT", Timeframe::MINUTE_1, 2)
+            .expect("spot candles");
+        // Two markets: the perpetual's last price is not the spot one, to the cent.
+        assert!(spot.last().unwrap().close > 0.0);
     }
 }

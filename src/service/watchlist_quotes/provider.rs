@@ -79,8 +79,8 @@ pub fn chunk_size(source: DataSource) -> usize {
         // One call answers every spot market, so a round is one request however many rows.
         DataSource::Okx => 2_000,
         DataSource::Kraken => 100,
-        // One call answers every spot market, so a round is one request however many rows.
-        DataSource::Bybit => 2_000,
+        // One call answers every spot market (or contract), so a round is one request however many rows.
+        DataSource::Bybit | DataSource::BybitFutures => 2_000,
         DataSource::Gate => 2_500,
         DataSource::Mexc => 2_500,
         DataSource::DexScreener => 30,
@@ -128,7 +128,9 @@ impl QuoteProvider for LiveProvider {
             DataSource::Coinbase => Ok(coinbase(requests)),
             DataSource::Okx => okx(requests).map(Outcome::from_quotes),
             DataSource::Kraken => kraken(requests).map(Outcome::from_quotes),
-            DataSource::Bybit => bybit(requests).map(Outcome::from_quotes),
+            DataSource::Bybit | DataSource::BybitFutures => {
+                bybit(source, requests).map(Outcome::from_quotes)
+            }
             DataSource::Gate => gateio(requests).map(Outcome::from_quotes),
             DataSource::Mexc => mexc(requests).map(Outcome::from_quotes),
             DataSource::CoinGecko => coingecko(requests).map(Outcome::from_quotes),
@@ -183,7 +185,7 @@ pub fn classify_status(source: DataSource, code: u16) -> QuoteFailure {
             QuoteFailure::Rejected(tr!("The provider answered HTTP 400").to_owned())
         }
         // Bybit refuses some countries, and a client that asks too often, with a 403.
-        (DataSource::Bybit, 403) => QuoteFailure::Failed(
+        (DataSource::Bybit | DataSource::BybitFutures, 403) => QuoteFailure::Failed(
             tr!("Bybit refused the request (HTTP 403): it is not available in every country")
                 .to_owned(),
         ),
@@ -236,10 +238,16 @@ fn gateio(requests: &[QuoteRequest]) -> Result<HashMap<String, SourceQuote>, Quo
     parse_gateio(&body, requests)
 }
 
-fn bybit(requests: &[QuoteRequest]) -> Result<HashMap<String, SourceQuote>, QuoteFailure> {
+fn bybit(
+    source: DataSource,
+    requests: &[QuoteRequest],
+) -> Result<HashMap<String, SourceQuote>, QuoteFailure> {
+    let category = crate::service::market::bybit::Category::of(source)
+        .expect("a Bybit source")
+        .api();
     let body = get(
-        DataSource::Bybit,
-        &format!("{BYBIT_URL}/tickers?category=spot"),
+        source,
+        &format!("{BYBIT_URL}/tickers?category={category}"),
         &[],
     )?;
     parse_bybit(&body, requests)
@@ -809,7 +817,8 @@ pub fn parse_gateio(
         .collect())
 }
 
-/// One Bybit spot ticker (`/market/tickers` and the `tickers` topic carry the same fields): the
+/// One Bybit spot or contract ticker (`/market/tickers` and the `tickers` topic carry the same
+/// fields): the
 /// market and its price, with the change measured against the price 24 hours ago
 /// (`prevPrice24h`) and the turnover (`turnover24h`, in the quote currency) as the volume of a
 /// dollar-quoted pair, the units traded (`volume24h`) otherwise.
@@ -832,7 +841,8 @@ pub fn bybit_ticker(ticker: &Value) -> Option<(String, SourceQuote)> {
     Some((id, quote))
 }
 
-/// `/market/tickers?category=spot`: every spot market in one answer; the requested ones are kept.
+/// `/market/tickers?category=spot` (or `linear`): every market of the category in one answer; the
+/// requested ones are kept, by the id the exchange gives them.
 pub fn parse_bybit(
     body: &str,
     requests: &[QuoteRequest],

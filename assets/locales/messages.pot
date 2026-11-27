@@ -213,6 +213,10 @@ msgstr ""
 msgid "A SOCKS5 proxy; it looks up host names itself."
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "A UTC date, YYYY-MM-DD."
+msgstr ""
+
 #: src/ui/chart/settings/style.rs
 msgid "A bar closes once its high-to-low span reaches this."
 msgstr ""
@@ -270,6 +274,10 @@ msgid ""
 "either side of it. Each is confirmed after those bars close, and the mark is "
 "placed back on the bar. Fractals are often used as support, resistance and "
 "stop levels."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "A freqtrade data folder"
 msgstr ""
 
 #: src/ui/alert/editor.rs
@@ -737,13 +745,13 @@ msgstr ""
 msgid "Add broker…"
 msgstr ""
 
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/footer.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add card"
 msgstr ""
 
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/footer.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add chart"
 msgstr ""
 
@@ -866,15 +874,15 @@ msgstr ""
 msgid "Add to the URL as ?token="
 msgstr ""
 
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/footer.rs
 #: src/ui/chart/symbol_picker/list.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add to this tab"
 msgstr ""
 
 #: src/ui/chart/card/header.rs
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/list.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add to watchlist"
 msgstr ""
 
@@ -922,7 +930,7 @@ msgstr ""
 msgid "Add your {provider} API key to start"
 msgstr ""
 
-#: src/ui/chart/symbol_picker/footer.rs
+#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add {count} choice"
 msgid_plural "Add {count} choices"
 msgstr[0] ""
@@ -2452,13 +2460,29 @@ msgstr ""
 msgid "By {author} · {license}"
 msgstr ""
 
+#: src/ui/settings/window.rs
+msgid ""
+"Bybit Futures candles kept on this computer: charts open from them and "
+"download only what is missing."
+msgstr ""
+
 #: src/service/watchlist_quotes/provider.rs
 msgid "Bybit error: {message}"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Bybit has no candles of that length."
 msgstr ""
 
 #: src/service/watchlist_quotes/provider.rs
 msgid ""
 "Bybit refused the request (HTTP 403): it is not available in every country"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid ""
+"Bybit refuses some countries. If its candles do not load, set a proxy in "
+"Settings ▸ Network."
 msgstr ""
 
 #: src/ui/drawing/properties/coordinates.rs
@@ -2489,6 +2513,7 @@ msgstr ""
 msgid "Cached market value"
 msgstr ""
 
+#: src/ui/settings/history.rs
 #: src/ui/settings/storage.rs
 msgid "Calculating…"
 msgstr ""
@@ -2557,6 +2582,7 @@ msgstr ""
 #: src/ui/portfolio/transaction_editor.rs
 #: src/ui/replay/bar.rs
 #: src/ui/replay/date_sheet.rs
+#: src/ui/settings/history.rs
 #: src/ui/settings/mcp/mod.rs
 #: src/ui/settings/mcp/permissions_sheet.rs
 #: src/ui/settings/pine_studio/mod.rs
@@ -2705,11 +2731,23 @@ msgstr ""
 msgid "Cancelling…"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid ""
+"Candle files of Bybit perpetuals as freqtrade keeps them "
+"(user_data/data/bybit/futures: .feather, .json, .jsongz) and CSV files named "
+"SYMBOL-1m.csv. One-minute files also make the longer lengths."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Candle length"
+msgstr ""
+
 #: src/model/chart/kind.rs
 #: src/model/pattern/bars.rs
 #: src/ui/chart/card/crosshair.rs
 #: src/ui/chart/settings/style.rs
 #: src/ui/drawing/properties/forecast_pages.rs
+#: src/ui/settings/history.rs
 msgid "Candles"
 msgstr ""
 
@@ -2963,7 +3001,7 @@ msgstr ""
 msgid "Chart type: {chart_type}"
 msgstr ""
 
-#: src/ui/chart/symbol_picker/footer.rs
+#: src/ui/chart/symbol_picker/mod.rs
 msgid "Chart {count} choice"
 msgid_plural "Chart {count} choices"
 msgstr[0] ""
@@ -3059,12 +3097,24 @@ msgstr ""
 msgid "Chg%"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "Choose Another Folder…"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Choose Folder…"
+msgstr ""
+
 #: src/host/portfolio/import_flow.rs
 msgid "Choose a CoinMarketCap transactions export"
 msgstr ""
 
 #: src/workspace/trade/broker.rs
 msgid "Choose a broker in the trading panel first."
+msgstr ""
+
+#: src/host/settings/mod.rs
+msgid "Choose a freqtrade data folder"
 msgstr ""
 
 #: src/pine_studio/ai/host.rs
@@ -3605,9 +3655,9 @@ msgstr ""
 
 #: src/ui/chart/settings/compare.rs
 #: src/ui/chart/settings/mod.rs
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/footer.rs
 #: src/ui/chart/symbol_picker/list.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Compare"
 msgstr ""
 
@@ -3811,6 +3861,10 @@ msgstr ""
 
 #: src/ui/drawing/properties/style.rs
 msgid "Continue to the right edge of the chart."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Contract"
 msgstr ""
 
 #: src/model/editor_theme/roles.rs
@@ -4867,6 +4921,7 @@ msgstr ""
 #: src/ui/portfolio/asset_detail.rs
 #: src/ui/portfolio/tab/mod.rs
 #: src/ui/portfolio/transactions.rs
+#: src/ui/settings/history.rs
 #: src/ui/watchlist/sidebar/modals.rs
 #: src/ui/webhook/settings.rs
 msgid "Delete"
@@ -4957,6 +5012,10 @@ msgstr ""
 msgid "Delete template"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "Delete the candles of {market}?"
+msgstr ""
+
 #: src/ui/settings/sync.rs
 msgid "Delete them from iCloud and your other Macs too?"
 msgstr ""
@@ -5019,6 +5078,7 @@ msgstr ""
 
 #: src/pine_studio/library/script_actions.rs
 #: src/ui/alert/center.rs
+#: src/ui/settings/history.rs
 #: src/ui/settings/pine_studio/mod.rs
 #: src/ui/settings/sync.rs
 #: src/ui/webhook/settings.rs
@@ -5316,9 +5376,17 @@ msgstr ""
 msgid "Down wick"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "Download"
+msgstr ""
+
 #: src/ui/snapshot_studio/window/footer.rs
 #: src/ui/snapshot_studio/window/tests.rs
 msgid "Download PNG"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Download from Bybit"
 msgstr ""
 
 #: src/model/chart/snapshot/mod.rs
@@ -5764,6 +5832,10 @@ msgstr ""
 msgid "Empty"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "Empty imports every market of the folder."
+msgstr ""
+
 #: src/ui/webhook/settings.rs
 msgid "Enable"
 msgstr ""
@@ -6033,6 +6105,11 @@ msgstr ""
 msgid "Event"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid ""
+"Every candle from a date to now. What is already kept is not downloaded again."
+msgstr ""
+
 #: src/ui/settings/mcp/security.rs
 msgid ""
 "Every change a remote credential makes waits for your approval here. Failed "
@@ -6047,6 +6124,12 @@ msgstr ""
 msgid ""
 "Every color and the typography of “{name}” go back to the theme it started"
 " from. Reset Changes will bring them back until you press Done."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid ""
+"Every length kept of this market is deleted. Charts download what they show "
+"again."
 msgstr ""
 
 #: src/pine_studio/debug/mod.rs
@@ -6505,6 +6588,10 @@ msgstr ""
 msgid "Fills, rejections and account changes are written here."
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "Filter"
+msgstr ""
+
 #: src/ui/watchlist/sidebar/header.rs
 #: src/ui/watchlist/sidebar/menus.rs
 msgid "Filter by Flag"
@@ -6785,6 +6872,7 @@ msgid "Forget my default"
 msgstr ""
 
 #: src/ui/mcp/activity.rs
+#: src/ui/settings/history.rs
 msgid "From"
 msgstr ""
 
@@ -6834,6 +6922,10 @@ msgstr ""
 
 #: src/model/editor_theme/roles.rs
 msgid "Functions and methods the script defines, where defined and called."
+msgstr ""
+
+#: src/ui/chart/symbol_picker/search.rs
+msgid "Futures"
 msgstr ""
 
 #: src/model/drawings/tool.rs
@@ -7318,6 +7410,7 @@ msgstr ""
 #: src/ui/alert/center.rs
 #: src/ui/broker/panel.rs
 #: src/ui/paper/tables.rs
+#: src/ui/settings/window.rs
 msgid "History"
 msgstr ""
 
@@ -7647,6 +7740,10 @@ msgstr ""
 msgid "Import failed"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "Import freqtrade data"
+msgstr ""
+
 #: src/ui/portfolio/cmc_import.rs
 msgid "Import from CoinMarketCap"
 msgstr ""
@@ -7664,11 +7761,34 @@ msgstr ""
 msgid "Import or Export"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "Import {count} File"
+msgid_plural "Import {count} Files"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/ui/portfolio/import_preview.rs
 msgid "Import {count} Transaction"
 msgid_plural "Import {count} Transactions"
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/ui/settings/history.rs
+msgid "Imported {candles} candles from {files} files."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid ""
+"Imported {candles} candles from {files} files; {count} file could not be read."
+msgid_plural ""
+"Imported {candles} candles from {files} files; {count} files could not be "
+"read."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/settings/history.rs
+msgid "Imported {done} of {total} files"
+msgstr ""
 
 #: src/ui/settings/pine_studio/mod.rs
 msgid "Imported “{name}”."
@@ -8083,6 +8203,10 @@ msgstr ""
 
 #: src/ui/settings/sync.rs
 msgid "Kept on this Mac"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Kept on this computer"
 msgstr ""
 
 #: src/ui/settings/ai.rs
@@ -8798,6 +8922,7 @@ msgstr ""
 msgid "Local time"
 msgstr ""
 
+#: src/ui/settings/history.rs
 #: src/ui/settings/storage.rs
 msgid "Location"
 msgstr ""
@@ -8898,6 +9023,10 @@ msgstr ""
 
 #: src/ui/broker/panel.rs
 msgid "Looking the order up at the broker…"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Looking through the folder…"
 msgstr ""
 
 #: src/ui/settings/storage.rs
@@ -9108,6 +9237,10 @@ msgstr ""
 
 #: src/ui/portfolio/tab/mod.rs
 msgid "Market value unavailable · {error}"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Markets"
 msgstr ""
 
 #: src/ui/chart/settings/compare.rs
@@ -9543,6 +9676,10 @@ msgstr ""
 #: src/ui/watchlist/sidebar/modals.rs
 #: src/ui/webhook/editor.rs
 msgid "Name"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Name a contract, such as BTCUSDT."
 msgstr ""
 
 #: src/ui/portfolio/empty.rs
@@ -10066,6 +10203,10 @@ msgstr ""
 msgid ""
 "No market matches “{query}”. Searched: {searched}. Try a topic like "
 "Bitcoin or the Fed."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "No market matches."
 msgstr ""
 
 #: src/pine_studio/preview/market_picker.rs
@@ -10748,6 +10889,10 @@ msgstr ""
 
 #: src/model/alert/pine.rs
 msgid "Once per bar close"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "One Bybit serves: 1m 3m 5m 15m 30m 1h 2h 4h 6h 12h 1D 1W 1M."
 msgstr ""
 
 #: src/ui/chart/settings/canvas.rs
@@ -12868,7 +13013,7 @@ msgstr ""
 msgid "Replace API Key"
 msgstr ""
 
-#: src/ui/chart/symbol_picker/mod.rs
+#: src/ui/chart/symbol_picker/detail/action.rs
 msgid "Replace chart"
 msgstr ""
 
@@ -13890,7 +14035,7 @@ msgstr ""
 msgid "Search symbol…"
 msgstr ""
 
-#: src/ui/chart/symbol_picker/tabs.rs
+#: src/ui/chart/symbol_picker/mod.rs
 msgid "Search to add to {list}…"
 msgstr ""
 
@@ -15098,12 +15243,20 @@ msgstr ""
 msgid "Stopped"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "Stopped after {files} files: {candles} candles imported."
+msgstr ""
+
 #: src/pine_studio/ai/mod.rs
 msgid "Stopped before it finished."
 msgstr ""
 
 #: src/pine_studio/ai/mod.rs
 msgid "Stopped."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "Stopped: {market} is kept back to {date}."
 msgstr ""
 
 #: src/mcp/state.rs
@@ -15950,6 +16103,14 @@ msgstr ""
 
 #: src/model/portfolio/csv.rs
 msgid "The date header had no usable UTC offset; UTC was used."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "The date is not a YYYY-MM-DD date."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "The date is not in the past."
 msgstr ""
 
 #: src/model/session_stats/mod.rs
@@ -19608,6 +19769,10 @@ msgid_plural "{count} calls refused within a minute"
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/ui/settings/history.rs
+msgid "{count} candles, back to {date}"
+msgstr ""
+
 #: src/pine_studio/ai/panel.rs
 #: src/ui/settings/sync.rs
 msgid "{count} change"
@@ -19938,6 +20103,12 @@ msgid_plural "{count} more indicators"
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/ui/settings/history.rs
+msgid "{count} more market: filter to find it."
+msgid_plural "{count} more markets: filter to find them."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/ui/drawing/properties/coordinates.rs
 msgid "{count} more point: drag it on the chart."
 msgid_plural "{count} more points: drag them on the chart."
@@ -19959,6 +20130,16 @@ msgstr[1] ""
 #: src/model/paper/export.rs
 msgid "{count} order"
 msgid_plural "{count} orders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/settings/history.rs
+msgid ""
+"{count} other file is left out: mark prices, funding rates, open interest and "
+"spot pairs are not prices of a contract."
+msgid_plural ""
+"{count} other files are left out: mark prices, funding rates, open interest "
+"and spot pairs are not prices of a contract."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -20315,6 +20496,12 @@ msgstr ""
 msgid "{family} · Separate pane"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "{files} files of {count} market · {size}"
+msgid_plural "{files} files of {count} markets · {size}"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/host/paper/mod.rs
 msgid "{first} (and {count} more)"
 msgid_plural "{first} (and {count} more)"
@@ -20468,6 +20655,10 @@ msgstr ""
 msgid "{layout}, {subtitle}"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgid "{lengths} · since {date} · {size}"
+msgstr ""
+
 #: src/ui/chart/session_stats_view/result.rs
 msgid "{low} – {high}"
 msgstr ""
@@ -20480,6 +20671,10 @@ msgstr ""
 msgid ""
 "{market} doesn't report per-candle volume, so bars aren't available for this "
 "chart."
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgid "{market} is kept back to {date}: {count} candles."
 msgstr ""
 
 #: src/host/mcp/confirmation.rs
@@ -21451,9 +21646,19 @@ msgctxt "completion kind"
 msgid "your symbol"
 msgstr ""
 
+#: src/ui/settings/history.rs
+msgctxt "disk space"
+msgid "Size"
+msgstr ""
+
 #: src/ui/portfolio/transaction_editor.rs
 msgctxt "fill with the market price"
 msgid "Market"
+msgstr ""
+
+#: src/ui/settings/history.rs
+msgctxt "history job"
+msgid "Stop"
 msgstr ""
 
 #: src/pine_studio/debug/panel/lists.rs
