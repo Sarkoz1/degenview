@@ -3,6 +3,8 @@ name = "degenview"
 version = "0.6.0-rc.37"
 edition = "2024"
 rust-version = "1.95"
+# `cargo run` starts the app; the alert agent and `degenview-history` are named with `--bin`.
+default-run = "degenview"
 description = "A native macOS market dashboard, rewritten in Rust"
 license = "GPL-3.0-only"
 
