@@ -737,13 +737,13 @@ msgstr ""
 msgid "Add broker…"
 msgstr ""
 
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/footer.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add card"
 msgstr ""
 
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/footer.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add chart"
 msgstr ""
 
@@ -866,15 +866,15 @@ msgstr ""
 msgid "Add to the URL as ?token="
 msgstr ""
 
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/footer.rs
 #: src/ui/chart/symbol_picker/list.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add to this tab"
 msgstr ""
 
 #: src/ui/chart/card/header.rs
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/list.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add to watchlist"
 msgstr ""
 
@@ -922,7 +922,7 @@ msgstr ""
 msgid "Add your {provider} API key to start"
 msgstr ""
 
-#: src/ui/chart/symbol_picker/footer.rs
+#: src/ui/chart/symbol_picker/mod.rs
 msgid "Add {count} choice"
 msgid_plural "Add {count} choices"
 msgstr[0] ""
@@ -2963,7 +2963,7 @@ msgstr ""
 msgid "Chart type: {chart_type}"
 msgstr ""
 
-#: src/ui/chart/symbol_picker/footer.rs
+#: src/ui/chart/symbol_picker/mod.rs
 msgid "Chart {count} choice"
 msgid_plural "Chart {count} choices"
 msgstr[0] ""
@@ -3605,9 +3605,9 @@ msgstr ""
 
 #: src/ui/chart/settings/compare.rs
 #: src/ui/chart/settings/mod.rs
+#: src/ui/chart/symbol_picker/detail/action.rs
 #: src/ui/chart/symbol_picker/footer.rs
 #: src/ui/chart/symbol_picker/list.rs
-#: src/ui/chart/symbol_picker/mod.rs
 msgid "Compare"
 msgstr ""
 
@@ -11514,6 +11514,11 @@ msgstr ""
 msgid "Percents"
 msgstr ""
 
+#: src/ui/chart/symbol_picker/columns.rs
+#: src/ui/chart/symbol_picker/search.rs
+msgid "Perpetual"
+msgstr ""
+
 #: src/ui/replay/bar.rs
 msgid "Pick a date and time to start from"
 msgstr ""
@@ -12868,7 +12873,7 @@ msgstr ""
 msgid "Replace API Key"
 msgstr ""
 
-#: src/ui/chart/symbol_picker/mod.rs
+#: src/ui/chart/symbol_picker/detail/action.rs
 msgid "Replace chart"
 msgstr ""
 
@@ -13890,7 +13895,7 @@ msgstr ""
 msgid "Search symbol…"
 msgstr ""
 
-#: src/ui/chart/symbol_picker/tabs.rs
+#: src/ui/chart/symbol_picker/mod.rs
 msgid "Search to add to {list}…"
 msgstr ""
 
@@ -20276,6 +20281,7 @@ msgid "{exchange} does not list {symbol}."
 msgstr ""
 
 #: src/model/exchange/mod.rs
+#: src/model/market/listing.rs
 msgid "{exchange} perp"
 msgstr ""
 
