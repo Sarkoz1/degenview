@@ -46,10 +46,12 @@ pub struct PreviewMarket {
 }
 
 impl PreviewMarket {
+    /// Bybit's perpetual: its candles are kept on this computer (`service::history`), so the
+    /// preview has bars where the exchange cannot be reached, from a download or an import.
     pub fn default_market() -> Self {
         Self {
             ticker: "BTCUSDT".to_owned(),
-            source: DataSource::Binance,
+            source: DataSource::BybitFutures,
         }
     }
 

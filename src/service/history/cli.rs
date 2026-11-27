@@ -16,11 +16,14 @@ USAGE:
     degenview-history [--db FILE] import PATH... [--symbols BTCUSDT,ETHUSDT] [--timeframes 1m,1h] [--dry-run]
     degenview-history [--db FILE] download SYMBOL TIMEFRAME --from YYYY-MM-DD [--to YYYY-MM-DD]
     degenview-history [--db FILE] delete SYMBOL TIMEFRAME
+    degenview-history [--db FILE] candles SYMBOL TIMEFRAME [COUNT]
 
 import reads freqtrade data folders (`user_data/data/bybit/futures`: *-futures.feather, .json,
 .jsongz) and CSV files named SYMBOL-TIMEFRAME.csv. One-minute files also fill the longer lengths
 Bybit serves (3m … 1D), where the store has none of their own.
 download asks Bybit for every candle of the span the store does not hold yet.
+candles shows the newest candles a chart of the market gets (any length: 22m and 3D fold), from
+the store and, where Bybit can be reached, from Bybit.
 ";
 
 pub fn run(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
@@ -41,6 +44,7 @@ pub fn run(args: Vec<String>) -> Result<(), Box<dyn std::error::Error>> {
         "import" => import(rest),
         "download" => download(rest),
         "delete" => delete(rest),
+        "candles" => candles(rest),
         "help" | "--help" | "-h" => {
             print!("{USAGE}");
             Ok(())
@@ -268,6 +272,41 @@ fn delete(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             "the store holds no {} {}",
             series.symbol,
             series.timeframe.label()
+        );
+    }
+    Ok(())
+}
+
+fn candles(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    let (Some(symbol), Some(timeframe)) = (args.first(), args.get(1)) else {
+        return Err("expected SYMBOL TIMEFRAME [COUNT]".into());
+    };
+    let timeframe = Timeframe::parse(timeframe)?;
+    let count: u32 = args
+        .get(2)
+        .map(|count| count.parse())
+        .transpose()?
+        .unwrap_or(500);
+    let candles = crate::service::fetch_klines(DataSource::BybitFutures, symbol, timeframe, count)?;
+    println!(
+        "{} candles of {} {}",
+        candles.len(),
+        symbol,
+        timeframe.label()
+    );
+    for candle in candles
+        .iter()
+        .take(2)
+        .chain(candles.iter().rev().take(2).rev())
+    {
+        println!(
+            "  {}  O {} H {} L {} C {} V {}",
+            date_time(candle.open_time),
+            candle.open,
+            candle.high,
+            candle.low,
+            candle.close,
+            candle.volume
         );
     }
     Ok(())

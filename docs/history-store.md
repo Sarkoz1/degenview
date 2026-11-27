@@ -82,8 +82,12 @@ answering `false` stops it.
   Bybit (contract, length, from date). The work runs on `history::jobs::Jobs`, owned by the page's
   state and driven by `HistoryAction`s through `host::settings`.
 - `degenview-history` (`src/bin`, `history::cli`): `list`, `import PATH… [--symbols] [--timeframes]
-  [--dry-run]`, `download SYMBOL TF --from YYYY-MM-DD [--to]`, `delete SYMBOL TF`, `--db FILE`.
+  [--dry-run]`, `download SYMBOL TF --from YYYY-MM-DD [--to]`, `delete SYMBOL TF`, `candles SYMBOL TF [COUNT]`
+  (what a chart of the market gets, through `service::fetch_klines`), `--db FILE`.
   It may run while the app is open (WAL, a 10 s busy timeout).
+
+- Pine Studio's preview opens on Bybit Futures `BTCUSDT` (`PreviewMarket::default_market`), so
+  a script has bars from kept candles where no exchange can be reached.
 
 ## Not done
 
