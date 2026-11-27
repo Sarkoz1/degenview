@@ -4,7 +4,9 @@
 //! A series is one market's candles of one length (`series`). Its candles are kept in chunks of
 //! [`CHUNK_ROWS`] buckets (`chunk`, a day of minutes, two months of hours), each a deflated run of
 //! rows, so a year of one-minute candles is about 20 MB instead of the 60 MB plain rows would take.
-//! `coverage` holds the spans the series is complete in ([`super::coverage`]).
+//! `coverage` holds the spans the series is complete in ([`super::coverage`]). `summary` keeps each
+//! series' candle count, size and first and last candle, written with its chunks, so listing the
+//! store reads one row a series instead of every chunk (gigabytes for a whole freqtrade folder).
 
 use super::coverage::{self, Span};
 use crate::model::market::bucket::next_bucket_start_ms;
@@ -108,7 +110,14 @@ impl Store {
                 start INTEGER NOT NULL,
                 end INTEGER NOT NULL,
                 PRIMARY KEY (series, start)
-            ) WITHOUT ROWID;",
+            ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS summary (
+                series INTEGER PRIMARY KEY,
+                rows INTEGER NOT NULL,
+                bytes INTEGER NOT NULL,
+                first INTEGER,
+                last INTEGER
+            );",
         )?;
         Ok(Self { connection })
     }
@@ -132,11 +141,18 @@ impl Store {
         if !create {
             return Ok(None);
         }
-        self.connection.execute(
+        let transaction = self.connection.unchecked_transaction()?;
+        transaction.execute(
             "INSERT INTO series (source, symbol, timeframe) VALUES (?1, ?2, ?3)",
             params![source, series.symbol, timeframe],
         )?;
-        Ok(Some(self.connection.last_insert_rowid()))
+        let id = transaction.last_insert_rowid();
+        transaction.execute(
+            "INSERT INTO summary (series, rows, bytes) VALUES (?1, 0, 0)",
+            [id],
+        )?;
+        transaction.commit()?;
+        Ok(Some(id))
     }
 
     pub fn spans(&self, id: i64) -> Result<Vec<Span>, StoreError> {
@@ -182,6 +198,8 @@ impl Store {
                 .push(candle);
         }
         let transaction = self.connection.transaction()?;
+        let (mut rows_added, mut bytes_added) = (0i64, 0i64);
+        let (mut first, mut last) = (i64::MAX, i64::MIN);
         for (index, added) in by_chunk {
             let held: Option<Vec<u8>> = transaction
                 .query_row(
@@ -190,19 +208,35 @@ impl Store {
                     |row| row.get(0),
                 )
                 .optional()?;
+            let held_bytes = held.as_ref().map_or(0, Vec::len) as i64;
             let mut rows: BTreeMap<i64, Kline> = held
                 .map(|data| decode(&data, base))
                 .unwrap_or_default()
                 .into_iter()
                 .map(|candle| (candle.open_time, candle))
                 .collect();
+            let held_rows = rows.len() as i64;
             for candle in added {
                 rows.insert(candle.open_time, candle.clone());
             }
             let rows: Vec<Kline> = rows.into_values().collect();
+            let data = encode(&rows)?;
+            rows_added += rows.len() as i64 - held_rows;
+            bytes_added += data.len() as i64 - held_bytes;
+            first = first.min(rows.first().map_or(i64::MAX, |candle| candle.open_time));
+            last = last.max(rows.last().map_or(i64::MIN, |candle| candle.open_time));
             transaction.execute(
                 "INSERT OR REPLACE INTO chunk (series, idx, rows, data) VALUES (?1, ?2, ?3, ?4)",
-                params![id, index, rows.len() as i64, encode(&rows)?],
+                params![id, index, rows.len() as i64, data],
+            )?;
+        }
+        // A series kept before summaries were has no row yet: `list` makes it from its chunks.
+        if first <= last {
+            transaction.execute(
+                "UPDATE summary SET rows = rows + ?2, bytes = bytes + ?3,
+                     first = MIN(COALESCE(first, ?4), ?4), last = MAX(COALESCE(last, ?5), ?5)
+                 WHERE series = ?1",
+                params![id, rows_added, bytes_added, first, last],
             )?;
         }
         transaction.commit()?;
@@ -272,12 +306,12 @@ impl Store {
     }
 
     /// Every series the store holds, with what it holds of each.
-    pub fn list(&self) -> Result<Vec<SeriesInfo>, StoreError> {
+    pub fn list(&mut self) -> Result<Vec<SeriesInfo>, StoreError> {
+        self.summarize_unsummarized()?;
         let mut statement = self.connection.prepare(
-            "SELECT s.id, s.source, s.symbol, s.timeframe,
-                    COALESCE(SUM(c.rows), 0), COALESCE(SUM(LENGTH(c.data)), 0)
-             FROM series s LEFT JOIN chunk c ON c.series = s.id
-             GROUP BY s.id ORDER BY s.source, s.symbol, s.timeframe",
+            "SELECT s.id, s.source, s.symbol, s.timeframe, m.rows, m.bytes, m.first, m.last
+             FROM series s JOIN summary m ON m.series = s.id
+             WHERE m.rows > 0 ORDER BY s.source, s.symbol, s.timeframe",
         )?;
         let rows = statement
             .query_map([], |row| {
@@ -288,23 +322,59 @@ impl Store {
                     row.get::<_, String>(3)?,
                     row.get::<_, i64>(4)?,
                     row.get::<_, i64>(5)?,
+                    row.get::<_, Option<i64>>(6)?,
+                    row.get::<_, Option<i64>>(7)?,
                 ))
             })?
             .collect::<Result<Vec<_>, _>>()?;
+        drop(statement);
         let mut out = Vec::new();
-        for (id, source, symbol, timeframe, count, bytes) in rows {
+        for (id, source, symbol, timeframe, count, bytes, first_ms, last_ms) in rows {
             let (Some(source), Ok(timeframe)) = (
                 DataSource::from_watchlist_slug(&source),
                 Timeframe::parse(&timeframe),
             ) else {
                 continue;
             };
-            if count == 0 {
+            out.push(SeriesInfo {
+                series: Series::new(source, symbol, timeframe),
+                rows: count as u64,
+                first_ms,
+                last_ms,
+                bytes: bytes as u64,
+                spans: self.spans(id)?,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Makes the summary of every series kept before summaries were, from its chunks: once, and
+    /// slow for a big store (every chunk is read).
+    fn summarize_unsummarized(&mut self) -> Result<(), StoreError> {
+        let missing: Vec<(i64, String)> = self
+            .connection
+            .prepare(
+                "SELECT s.id, s.timeframe FROM series s
+                 WHERE NOT EXISTS (SELECT 1 FROM summary m WHERE m.series = s.id)",
+            )?
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        if missing.is_empty() {
+            return Ok(());
+        }
+        let transaction = self.connection.transaction()?;
+        for (id, timeframe) in missing {
+            let Ok(timeframe) = Timeframe::parse(&timeframe) else {
                 continue;
-            }
+            };
+            let (rows, bytes): (i64, i64) = transaction.query_row(
+                "SELECT COALESCE(SUM(rows), 0), COALESCE(SUM(LENGTH(data)), 0)
+                 FROM chunk WHERE series = ?1",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )?;
             let edge = |order: &str| -> Result<Option<i64>, StoreError> {
-                let data: Option<Vec<u8>> = self
-                    .connection
+                let data: Option<Vec<u8>> = transaction
                     .query_row(
                         &format!(
                             "SELECT data FROM chunk WHERE series = ?1 ORDER BY idx {order} LIMIT 1"
@@ -322,16 +392,14 @@ impl Store {
                     chunk.last().map(|candle| candle.open_time)
                 })
             };
-            out.push(SeriesInfo {
-                series: Series::new(source, symbol, timeframe),
-                rows: count as u64,
-                first_ms: edge("ASC")?,
-                last_ms: edge("DESC")?,
-                bytes: bytes as u64,
-                spans: self.spans(id)?,
-            });
+            let (first, last) = (edge("ASC")?, edge("DESC")?);
+            transaction.execute(
+                "INSERT INTO summary (series, rows, bytes, first, last) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![id, rows, bytes, first, last],
+            )?;
         }
-        Ok(out)
+        transaction.commit()?;
+        Ok(())
     }
 
     /// Forgets a series: its candles and what was known about them.
@@ -342,6 +410,7 @@ impl Store {
         let transaction = self.connection.transaction()?;
         transaction.execute("DELETE FROM chunk WHERE series = ?1", [id])?;
         transaction.execute("DELETE FROM coverage WHERE series = ?1", [id])?;
+        transaction.execute("DELETE FROM summary WHERE series = ?1", [id])?;
         transaction.execute("DELETE FROM series WHERE id = ?1", [id])?;
         transaction.commit()?;
         Ok(true)
@@ -406,6 +475,22 @@ fn decode(data: &[u8], base: Timeframe) -> Vec<Kline> {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+
+    #[test]
+    fn a_series_kept_before_summaries_is_summarized_from_its_chunks_once() {
+        let mut store = Store::in_memory().unwrap();
+        let id = store.series_id(&series(), true).unwrap().unwrap();
+        store
+            .upsert(id, Timeframe::MINUTE_1, &minutes(60_000, 3_000))
+            .unwrap();
+        let listed = store.list().unwrap();
+        // As a store written before the summary table would be: chunks and no summary.
+        store.connection.execute("DELETE FROM summary", []).unwrap();
+        assert_eq!(store.list().unwrap(), listed);
+        assert_eq!(listed[0].rows, 3_000);
+        assert_eq!(listed[0].first_ms, Some(60_000));
+        assert_eq!(listed[0].last_ms, Some(60_000 + 2_999 * 60_000));
+    }
 
     pub(in crate::service::history) fn minute(open_time: i64, price: f64) -> Kline {
         Kline {
@@ -490,6 +575,11 @@ pub(super) mod tests {
         assert_eq!(listed[0].first_ms, Some(0));
         assert_eq!(listed[0].last_ms, Some(1_999 * 60_000));
         assert!(listed[0].bytes > 0 && listed[0].bytes < 2_000 * ROW_BYTES as u64);
+        // A rewrite of kept candles adds none.
+        store
+            .upsert(id, Timeframe::MINUTE_1, &minutes(0, 10))
+            .unwrap();
+        assert_eq!(store.list().unwrap()[0].rows, 2_000);
         assert!(store.delete(&series()).unwrap());
         assert!(store.list().unwrap().is_empty());
         assert_eq!(store.series_id(&series(), false).unwrap(), None);

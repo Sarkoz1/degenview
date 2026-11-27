@@ -16,6 +16,10 @@ missing. Kept sources: **Bybit Futures** (`service::history::keeps`). Code: `src
   (a day of minutes), each a deflated run of 48-byte rows (open time, OHLCV). About 21 bytes a
   one-minute candle (measured: 584k BTCUSDT minutes = 12 MB). A newer copy of a candle replaces the
   stored one. A chunk that does not decode is read as empty, so it is fetched again.
+- `summary` — per series: candles, bytes, first and last open time, updated in the same
+  transaction as its chunks, so Settings ▸ History and `degenview-history list` read one row a
+  series (0.2 s for 5,800 series) instead of every chunk (25 s for 5.8 GB). A store written before
+  the table existed gets its summaries made from the chunks once, on the first listing.
 - `coverage` — half-open spans of open times the series is **complete** in
   (`history::coverage`): inside a span every candle the exchange has is stored. Outside, the
   store knows nothing and asks.
