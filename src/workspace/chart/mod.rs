@@ -495,15 +495,9 @@ impl Chart {
         let (source, symbol) = (self.source, self.symbol.clone());
         let repaint = ctx.clone();
         let asked = symbol.clone();
+        let size = market::history::page_size(self.chart.runs_scripts(), self.candles.len());
         service::work_queue::submit_for(source, move || {
-            let page = service::fetch_klines_range(
-                source,
-                &asked,
-                timeframe,
-                0,
-                end,
-                market::history::PAGE,
-            );
+            let page = service::fetch_klines_range(source, &asked, timeframe, 0, end, size);
             let _ = sender.send(page);
             repaint.request_repaint();
         });

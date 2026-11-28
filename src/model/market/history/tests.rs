@@ -206,3 +206,11 @@ fn a_chart_with_a_script_pages_back_until_it_holds_what_scripts_run_over() {
     paging.arrived(0);
     assert!(!paging.should_request(true, true, 500, now));
 }
+
+#[test]
+fn a_chart_whose_scripts_are_short_asks_for_all_they_lack_in_one_page() {
+    assert_eq!(page_size(true, 500), SCRIPT_DEPTH - 500);
+    assert_eq!(page_size(true, SCRIPT_DEPTH - 10), PAGE);
+    assert_eq!(page_size(true, SCRIPT_DEPTH), PAGE);
+    assert_eq!(page_size(false, 500), PAGE);
+}

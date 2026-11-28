@@ -99,6 +99,17 @@ pub fn short_for_scripts(runs_scripts: bool, held: usize) -> bool {
     runs_scripts && held < SCRIPT_DEPTH
 }
 
+/// How many candles the next older page asks for: a [`PAGE`], or for a chart whose scripts are
+/// short of [`SCRIPT_DEPTH`] all they lack at once. Every page that arrives runs each script again
+/// over all the candles, so reaching the depth a page at a time ran them once per page.
+pub fn page_size(runs_scripts: bool, held: usize) -> usize {
+    if short_for_scripts(runs_scripts, held) {
+        (SCRIPT_DEPTH - held).max(PAGE)
+    } else {
+        PAGE
+    }
+}
+
 /// The open time before which a page is wanted: the oldest candle held.
 pub fn page_end(held: &[Kline]) -> Option<i64> {
     held.first().map(|candle| candle.open_time)
